@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "555181925824",
+    "project_id": "nammacampus-c678b",
+    "storage_bucket": "nammacampus-c678b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:555181925824:android:7a01316b55f00166e4d425",
+        "android_client_info": {
+          "package_name": "com.example.nammacampus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAaxcDpNfujEn9Mmyi4jpcRhBWyrMTYS4g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
