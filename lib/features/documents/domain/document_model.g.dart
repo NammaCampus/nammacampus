@@ -8,13 +8,13 @@ part of 'document_model.dart';
 
 _$DocumentModelImpl _$$DocumentModelImplFromJson(Map<String, dynamic> json) =>
     _$DocumentModelImpl(
-      docId: json['docId'] as String,
-      universityId: json['universityId'] as String,
-      courseId: json['courseId'] as String,
-      semester: (json['semester'] as num).toInt(),
-      subject: json['subject'] as String,
-      title: json['title'] as String,
-      pdfUrl: json['pdfUrl'] as String,
+      docId: json['docId'] as String? ?? '',
+      universityId: json['universityId'] as String? ?? '',
+      courseId: json['courseId'] as String? ?? '',
+      semester: (json['semester'] as num?)?.toInt() ?? 0,
+      subject: json['subject'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      pdfUrl: json['pdfUrl'] as String? ?? '',
     );
 
 Map<String, dynamic> _$$DocumentModelImplToJson(_$DocumentModelImpl instance) =>

@@ -107,8 +107,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/pdf_viewer',
-        builder: (BuildContext context, GoRouterState state) =>
-            const PdfViewerScreen(),
+        builder: (BuildContext context, GoRouterState state) {
+          if (state.extra is Map<String, dynamic>) {
+            final map = state.extra as Map<String, dynamic>;
+            final pdfUrl = (map['pdfUrl'] as String?) ?? '';
+            final title = (map['title'] as String?) ?? 'Document Viewer';
+            return PdfViewerScreen(pdfUrl: pdfUrl, documentTitle: title);
+          } else if (state.extra is String) {
+            final pdfUrl = state.extra as String;
+            return PdfViewerScreen(pdfUrl: pdfUrl);
+          }
+          return const PdfViewerScreen(pdfUrl: '');
+        },
       ),
       GoRoute(
         path: '/settings',

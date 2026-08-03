@@ -6,9 +6,9 @@ part 'university_model.g.dart';
 @freezed
 class UniversityModel with _$UniversityModel {
   const factory UniversityModel({
-    required String universityId,
-    required String name,
-    required List<String> courses,
+    @Default('') String universityId,
+    @Default('') String name,
+    @Default([]) List<String> courses,
   }) = _UniversityModel;
 
   factory UniversityModel.fromJson(Map<String, dynamic> json) =>

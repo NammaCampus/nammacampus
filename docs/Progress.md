@@ -1,9 +1,9 @@
 # NammaCampus 45-Hour Sprint State
 
 ## Current Status
-- **Active Phase:** Phase 4 (Onboarding & Home Screen)
-- **Current Task:** Implementing Course/Semester Selection & Home Grid
-- **Hours Elapsed:** 8 / 45
+- **Active Phase:** Phase 5 (Academic Content & PDF Viewer)
+- **Current Task:** Implementing Subject Grid & PDF Viewer Integration
+- **Hours Elapsed:** 12 / 45
 
 ## Phase 1: Infrastructure & Core Architecture (Completed)
 - [x] Initialized Flutter project
@@ -22,10 +22,16 @@
 - [x] Integrated Firebase Google Sign-In
 - [x] Connected Auth Repository with Firebase
 
-## Phase 4: Onboarding & Home Screen (In Progress)
-- [ ] Implement Onboarding Flow (University/Course/Semester)
-- [ ] Create Home Screen Grid (Subject-wise)
-- [ ] Integrate PDF Viewer
+## Phase 4: Onboarding & Home Screen (Completed)
+- [x] Implemented Academic Onboarding (University/Course/Semester)
+- [x] Integrated Onboarding Flow with Firebase User Data
+- [x] Set up Navigation for Post-Auth Landing
+
+## Phase 5: Dynamic Content & PDF Viewer (In Progress)
+- [ ] Create Home Screen Grid (Subject-wise Filtering)
+- [ ] Implement PDF Fetching from Cloud Storage
+- [ ] Integrate High-speed in-app PDF Viewer
+- [ ] Implement Search/Filter for Subjects
 
 ## Blockers / Issues
 - None

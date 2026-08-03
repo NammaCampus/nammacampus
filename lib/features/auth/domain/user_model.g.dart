@@ -8,13 +8,15 @@ part of 'user_model.dart';
 
 _$UserModelImpl _$$UserModelImplFromJson(Map<String, dynamic> json) =>
     _$UserModelImpl(
-      uid: json['uid'] as String,
-      email: json['email'] as String,
-      universityId: json['universityId'] as String,
-      courseId: json['courseId'] as String,
-      semester: (json['semester'] as num).toInt(),
-      consentGivenAt: DateTime.parse(json['consentGivenAt'] as String),
-      analyticsConsent: json['analyticsConsent'] as bool,
+      uid: json['uid'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      universityId: json['universityId'] as String? ?? '',
+      courseId: json['courseId'] as String? ?? '',
+      semester: (json['semester'] as num?)?.toInt() ?? 0,
+      consentGivenAt: json['consentGivenAt'] == null
+          ? null
+          : DateTime.parse(json['consentGivenAt'] as String),
+      analyticsConsent: json['analyticsConsent'] as bool? ?? true,
     );
 
 Map<String, dynamic> _$$UserModelImplToJson(_$UserModelImpl instance) =>
@@ -24,6 +26,6 @@ Map<String, dynamic> _$$UserModelImplToJson(_$UserModelImpl instance) =>
       'universityId': instance.universityId,
       'courseId': instance.courseId,
       'semester': instance.semester,
-      'consentGivenAt': instance.consentGivenAt.toIso8601String(),
+      'consentGivenAt': instance.consentGivenAt?.toIso8601String(),
       'analyticsConsent': instance.analyticsConsent,
     };

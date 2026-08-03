@@ -1,3 +1,4 @@
+
 // coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint
@@ -197,31 +198,38 @@ class __$$DocumentModelImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$DocumentModelImpl implements _DocumentModel {
   const _$DocumentModelImpl({
-    required this.docId,
-    required this.universityId,
-    required this.courseId,
-    required this.semester,
-    required this.subject,
-    required this.title,
-    required this.pdfUrl,
+    this.docId = '',
+    this.universityId = '',
+    this.courseId = '',
+    this.semester = 0,
+    this.subject = '',
+    this.title = '',
+    this.pdfUrl = '',
   });
 
   factory _$DocumentModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$DocumentModelImplFromJson(json);
 
   @override
+  @JsonKey()
   final String docId;
   @override
+  @JsonKey()
   final String universityId;
   @override
+  @JsonKey()
   final String courseId;
   @override
+  @JsonKey()
   final int semester;
   @override
+  @JsonKey()
   final String subject;
   @override
+  @JsonKey()
   final String title;
   @override
+  @JsonKey()
   final String pdfUrl;
 
   @override
@@ -275,13 +283,13 @@ class _$DocumentModelImpl implements _DocumentModel {
 
 abstract class _DocumentModel implements DocumentModel {
   const factory _DocumentModel({
-    required final String docId,
-    required final String universityId,
-    required final String courseId,
-    required final int semester,
-    required final String subject,
-    required final String title,
-    required final String pdfUrl,
+    final String docId,
+    final String universityId,
+    final String courseId,
+    final int semester,
+    final String subject,
+    final String title,
+    final String pdfUrl,
   }) = _$DocumentModelImpl;
 
   factory _DocumentModel.fromJson(Map<String, dynamic> json) =

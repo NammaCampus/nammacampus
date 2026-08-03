@@ -58,16 +58,50 @@ class AuthRepository {
   }
 
   Future<UserModel?> getUserProfile(String uid) async {
-    final docSnapshot = await _firestore.collection('users').doc(uid).get();
-    if (!docSnapshot.exists || docSnapshot.data() == null) {
-      return null;
+    try {
+      final docSnapshot = await _firestore.collection('users').doc(uid).get();
+      if (!docSnapshot.exists || docSnapshot.data() == null) {
+        return null;
+      }
+      final rawData = docSnapshot.data()!;
+      final data = Map<String, dynamic>.from(rawData);
+
+      final userUid = (data['uid'] ?? uid)?.toString() ?? uid;
+      final email = (data['email'] ?? '')?.toString() ?? '';
+      final universityId = (data['universityId'] ?? data['university_id'] ?? '')?.toString() ?? '';
+      final courseId = (data['courseId'] ?? data['course_id'] ?? '')?.toString() ?? '';
+
+      int semester = 0;
+      final rawSem = data['semester'] ?? data['sem'];
+      if (rawSem is int) {
+        semester = rawSem;
+      } else if (rawSem is num) {
+        semester = rawSem.toInt();
+      } else if (rawSem is String) {
+        semester = int.tryParse(rawSem) ?? 0;
+      }
+
+      DateTime? consentGivenAt;
+      if (data['consentGivenAt'] is Timestamp) {
+        consentGivenAt = (data['consentGivenAt'] as Timestamp).toDate();
+      } else if (data['consentGivenAt'] is String) {
+        consentGivenAt = DateTime.tryParse(data['consentGivenAt']);
+      }
+
+      final analyticsConsent = data['analyticsConsent'] == true;
+
+      return UserModel(
+        uid: userUid,
+        email: email,
+        universityId: universityId,
+        courseId: courseId,
+        semester: semester,
+        consentGivenAt: consentGivenAt,
+        analyticsConsent: analyticsConsent,
+      );
+    } catch (_) {
+      return UserModel(uid: uid);
     }
-    final data = Map<String, dynamic>.from(docSnapshot.data()!);
-    if (data['consentGivenAt'] is Timestamp) {
-      data['consentGivenAt'] =
-          (data['consentGivenAt'] as Timestamp).toDate().toIso8601String();
-    }
-    return UserModel.fromJson(data);
   }
 
   Future<bool> checkUserExists(String uid) async {

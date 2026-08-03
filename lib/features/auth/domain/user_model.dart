@@ -6,13 +6,13 @@ part 'user_model.g.dart';
 @freezed
 class UserModel with _$UserModel {
   const factory UserModel({
-    required String uid,
-    required String email,
-    required String universityId,
-    required String courseId,
-    required int semester,
-    required DateTime consentGivenAt,
-    required bool analyticsConsent,
+    @Default('') String uid,
+    @Default('') String email,
+    @Default('') String universityId,
+    @Default('') String courseId,
+    @Default(0) int semester,
+    DateTime? consentGivenAt,
+    @Default(true) bool analyticsConsent,
   }) = _UserModel;
 
   factory UserModel.fromJson(Map<String, dynamic> json) =>

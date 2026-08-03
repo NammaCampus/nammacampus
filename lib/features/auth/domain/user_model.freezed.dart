@@ -26,7 +26,7 @@ mixin _$UserModel {
   String get universityId => throw _privateConstructorUsedError;
   String get courseId => throw _privateConstructorUsedError;
   int get semester => throw _privateConstructorUsedError;
-  DateTime get consentGivenAt => throw _privateConstructorUsedError;
+  DateTime? get consentGivenAt => throw _privateConstructorUsedError;
   bool get analyticsConsent => throw _privateConstructorUsedError;
 
   /// Serializes this UserModel to a JSON map.
@@ -50,7 +50,7 @@ abstract class $UserModelCopyWith<$Res> {
     String universityId,
     String courseId,
     int semester,
-    DateTime consentGivenAt,
+    DateTime? consentGivenAt,
     bool analyticsConsent,
   });
 }
@@ -75,7 +75,7 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
     Object? universityId = null,
     Object? courseId = null,
     Object? semester = null,
-    Object? consentGivenAt = null,
+    Object? consentGivenAt = freezed,
     Object? analyticsConsent = null,
   }) {
     return _then(
@@ -100,10 +100,10 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
                 ? _value.semester
                 : semester // ignore: cast_nullable_to_non_nullable
                       as int,
-            consentGivenAt: null == consentGivenAt
+            consentGivenAt: freezed == consentGivenAt
                 ? _value.consentGivenAt
                 : consentGivenAt // ignore: cast_nullable_to_non_nullable
-                      as DateTime,
+                      as DateTime?,
             analyticsConsent: null == analyticsConsent
                 ? _value.analyticsConsent
                 : analyticsConsent // ignore: cast_nullable_to_non_nullable
@@ -129,7 +129,7 @@ abstract class _$$UserModelImplCopyWith<$Res>
     String universityId,
     String courseId,
     int semester,
-    DateTime consentGivenAt,
+    DateTime? consentGivenAt,
     bool analyticsConsent,
   });
 }
@@ -153,7 +153,7 @@ class __$$UserModelImplCopyWithImpl<$Res>
     Object? universityId = null,
     Object? courseId = null,
     Object? semester = null,
-    Object? consentGivenAt = null,
+    Object? consentGivenAt = freezed,
     Object? analyticsConsent = null,
   }) {
     return _then(
@@ -178,10 +178,10 @@ class __$$UserModelImplCopyWithImpl<$Res>
             ? _value.semester
             : semester // ignore: cast_nullable_to_non_nullable
                   as int,
-        consentGivenAt: null == consentGivenAt
+        consentGivenAt: freezed == consentGivenAt
             ? _value.consentGivenAt
             : consentGivenAt // ignore: cast_nullable_to_non_nullable
-                  as DateTime,
+                  as DateTime?,
         analyticsConsent: null == analyticsConsent
             ? _value.analyticsConsent
             : analyticsConsent // ignore: cast_nullable_to_non_nullable
@@ -195,31 +195,37 @@ class __$$UserModelImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$UserModelImpl implements _UserModel {
   const _$UserModelImpl({
-    required this.uid,
-    required this.email,
-    required this.universityId,
-    required this.courseId,
-    required this.semester,
-    required this.consentGivenAt,
-    required this.analyticsConsent,
+    this.uid = '',
+    this.email = '',
+    this.universityId = '',
+    this.courseId = '',
+    this.semester = 0,
+    this.consentGivenAt,
+    this.analyticsConsent = true,
   });
 
   factory _$UserModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$UserModelImplFromJson(json);
 
   @override
+  @JsonKey()
   final String uid;
   @override
+  @JsonKey()
   final String email;
   @override
+  @JsonKey()
   final String universityId;
   @override
+  @JsonKey()
   final String courseId;
   @override
+  @JsonKey()
   final int semester;
   @override
-  final DateTime consentGivenAt;
+  final DateTime? consentGivenAt;
   @override
+  @JsonKey()
   final bool analyticsConsent;
 
   @override
@@ -275,13 +281,13 @@ class _$UserModelImpl implements _UserModel {
 
 abstract class _UserModel implements UserModel {
   const factory _UserModel({
-    required final String uid,
-    required final String email,
-    required final String universityId,
-    required final String courseId,
-    required final int semester,
-    required final DateTime consentGivenAt,
-    required final bool analyticsConsent,
+    final String uid,
+    final String email,
+    final String universityId,
+    final String courseId,
+    final int semester,
+    final DateTime? consentGivenAt,
+    final bool analyticsConsent,
   }) = _$UserModelImpl;
 
   factory _UserModel.fromJson(Map<String, dynamic> json) =
@@ -298,7 +304,7 @@ abstract class _UserModel implements UserModel {
   @override
   int get semester;
   @override
-  DateTime get consentGivenAt;
+  DateTime? get consentGivenAt;
   @override
   bool get analyticsConsent;
 

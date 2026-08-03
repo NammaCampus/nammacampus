@@ -9,9 +9,11 @@ part of 'university_model.dart';
 _$UniversityModelImpl _$$UniversityModelImplFromJson(
   Map<String, dynamic> json,
 ) => _$UniversityModelImpl(
-  universityId: json['universityId'] as String,
-  name: json['name'] as String,
-  courses: (json['courses'] as List<dynamic>).map((e) => e as String).toList(),
+  universityId: json['universityId'] as String? ?? '',
+  name: json['name'] as String? ?? '',
+  courses:
+      (json['courses'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$$UniversityModelImplToJson(

@@ -137,20 +137,23 @@ class __$$UniversityModelImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$UniversityModelImpl implements _UniversityModel {
   const _$UniversityModelImpl({
-    required this.universityId,
-    required this.name,
-    required final List<String> courses,
+    this.universityId = '',
+    this.name = '',
+    final List<String> courses = const [],
   }) : _courses = courses;
 
   factory _$UniversityModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$UniversityModelImplFromJson(json);
 
   @override
+  @JsonKey()
   final String universityId;
   @override
+  @JsonKey()
   final String name;
   final List<String> _courses;
   @override
+  @JsonKey()
   List<String> get courses {
     if (_courses is EqualUnmodifiableListView) return _courses;
     // ignore: implicit_dynamic_type
@@ -201,9 +204,9 @@ class _$UniversityModelImpl implements _UniversityModel {
 
 abstract class _UniversityModel implements UniversityModel {
   const factory _UniversityModel({
-    required final String universityId,
-    required final String name,
-    required final List<String> courses,
+    final String universityId,
+    final String name,
+    final List<String> courses,
   }) = _$UniversityModelImpl;
 
   factory _UniversityModel.fromJson(Map<String, dynamic> json) =
