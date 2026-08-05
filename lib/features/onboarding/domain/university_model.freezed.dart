@@ -23,6 +23,7 @@ UniversityModel _$UniversityModelFromJson(Map<String, dynamic> json) {
 mixin _$UniversityModel {
   String get universityId => throw _privateConstructorUsedError;
   String get name => throw _privateConstructorUsedError;
+  String get logoUrl => throw _privateConstructorUsedError;
   List<String> get courses => throw _privateConstructorUsedError;
 
   /// Serializes this UniversityModel to a JSON map.
@@ -42,7 +43,12 @@ abstract class $UniversityModelCopyWith<$Res> {
     $Res Function(UniversityModel) then,
   ) = _$UniversityModelCopyWithImpl<$Res, UniversityModel>;
   @useResult
-  $Res call({String universityId, String name, List<String> courses});
+  $Res call({
+    String universityId,
+    String name,
+    String logoUrl,
+    List<String> courses,
+  });
 }
 
 /// @nodoc
@@ -62,6 +68,7 @@ class _$UniversityModelCopyWithImpl<$Res, $Val extends UniversityModel>
   $Res call({
     Object? universityId = null,
     Object? name = null,
+    Object? logoUrl = null,
     Object? courses = null,
   }) {
     return _then(
@@ -73,6 +80,10 @@ class _$UniversityModelCopyWithImpl<$Res, $Val extends UniversityModel>
             name: null == name
                 ? _value.name
                 : name // ignore: cast_nullable_to_non_nullable
+                      as String,
+            logoUrl: null == logoUrl
+                ? _value.logoUrl
+                : logoUrl // ignore: cast_nullable_to_non_nullable
                       as String,
             courses: null == courses
                 ? _value.courses
@@ -93,7 +104,12 @@ abstract class _$$UniversityModelImplCopyWith<$Res>
   ) = __$$UniversityModelImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({String universityId, String name, List<String> courses});
+  $Res call({
+    String universityId,
+    String name,
+    String logoUrl,
+    List<String> courses,
+  });
 }
 
 /// @nodoc
@@ -112,6 +128,7 @@ class __$$UniversityModelImplCopyWithImpl<$Res>
   $Res call({
     Object? universityId = null,
     Object? name = null,
+    Object? logoUrl = null,
     Object? courses = null,
   }) {
     return _then(
@@ -124,6 +141,10 @@ class __$$UniversityModelImplCopyWithImpl<$Res>
             ? _value.name
             : name // ignore: cast_nullable_to_non_nullable
                   as String,
+        logoUrl: null == logoUrl
+            ? _value.logoUrl
+            : logoUrl // ignore: cast_nullable_to_non_nullable
+                  as String,
         courses: null == courses
             ? _value._courses
             : courses // ignore: cast_nullable_to_non_nullable
@@ -135,12 +156,14 @@ class __$$UniversityModelImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$UniversityModelImpl implements _UniversityModel {
+class _$UniversityModelImpl extends _UniversityModel {
   const _$UniversityModelImpl({
     this.universityId = '',
     this.name = '',
+    this.logoUrl = '',
     final List<String> courses = const [],
-  }) : _courses = courses;
+  }) : _courses = courses,
+       super._();
 
   factory _$UniversityModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$UniversityModelImplFromJson(json);
@@ -151,6 +174,9 @@ class _$UniversityModelImpl implements _UniversityModel {
   @override
   @JsonKey()
   final String name;
+  @override
+  @JsonKey()
+  final String logoUrl;
   final List<String> _courses;
   @override
   @JsonKey()
@@ -162,7 +188,7 @@ class _$UniversityModelImpl implements _UniversityModel {
 
   @override
   String toString() {
-    return 'UniversityModel(universityId: $universityId, name: $name, courses: $courses)';
+    return 'UniversityModel(universityId: $universityId, name: $name, logoUrl: $logoUrl, courses: $courses)';
   }
 
   @override
@@ -173,6 +199,7 @@ class _$UniversityModelImpl implements _UniversityModel {
             (identical(other.universityId, universityId) ||
                 other.universityId == universityId) &&
             (identical(other.name, name) || other.name == name) &&
+            (identical(other.logoUrl, logoUrl) || other.logoUrl == logoUrl) &&
             const DeepCollectionEquality().equals(other._courses, _courses));
   }
 
@@ -182,6 +209,7 @@ class _$UniversityModelImpl implements _UniversityModel {
     runtimeType,
     universityId,
     name,
+    logoUrl,
     const DeepCollectionEquality().hash(_courses),
   );
 
@@ -202,12 +230,14 @@ class _$UniversityModelImpl implements _UniversityModel {
   }
 }
 
-abstract class _UniversityModel implements UniversityModel {
+abstract class _UniversityModel extends UniversityModel {
   const factory _UniversityModel({
     final String universityId,
     final String name,
+    final String logoUrl,
     final List<String> courses,
   }) = _$UniversityModelImpl;
+  const _UniversityModel._() : super._();
 
   factory _UniversityModel.fromJson(Map<String, dynamic> json) =
       _$UniversityModelImpl.fromJson;
@@ -216,6 +246,8 @@ abstract class _UniversityModel implements UniversityModel {
   String get universityId;
   @override
   String get name;
+  @override
+  String get logoUrl;
   @override
   List<String> get courses;
 

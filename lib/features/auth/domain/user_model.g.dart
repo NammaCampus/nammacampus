@@ -17,6 +17,7 @@ _$UserModelImpl _$$UserModelImplFromJson(Map<String, dynamic> json) =>
           ? null
           : DateTime.parse(json['consentGivenAt'] as String),
       analyticsConsent: json['analyticsConsent'] as bool? ?? true,
+      phoneNumber: json['phoneNumber'] as String?,
     );
 
 Map<String, dynamic> _$$UserModelImplToJson(_$UserModelImpl instance) =>
@@ -28,4 +29,5 @@ Map<String, dynamic> _$$UserModelImplToJson(_$UserModelImpl instance) =>
       'semester': instance.semester,
       'consentGivenAt': instance.consentGivenAt?.toIso8601String(),
       'analyticsConsent': instance.analyticsConsent,
+      'phoneNumber': instance.phoneNumber,
     };

@@ -28,6 +28,7 @@ mixin _$UserModel {
   int get semester => throw _privateConstructorUsedError;
   DateTime? get consentGivenAt => throw _privateConstructorUsedError;
   bool get analyticsConsent => throw _privateConstructorUsedError;
+  String? get phoneNumber => throw _privateConstructorUsedError;
 
   /// Serializes this UserModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -52,6 +53,7 @@ abstract class $UserModelCopyWith<$Res> {
     int semester,
     DateTime? consentGivenAt,
     bool analyticsConsent,
+    String? phoneNumber,
   });
 }
 
@@ -77,6 +79,7 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
     Object? semester = null,
     Object? consentGivenAt = freezed,
     Object? analyticsConsent = null,
+    Object? phoneNumber = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -108,6 +111,10 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
                 ? _value.analyticsConsent
                 : analyticsConsent // ignore: cast_nullable_to_non_nullable
                       as bool,
+            phoneNumber: freezed == phoneNumber
+                ? _value.phoneNumber
+                : phoneNumber // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -131,6 +138,7 @@ abstract class _$$UserModelImplCopyWith<$Res>
     int semester,
     DateTime? consentGivenAt,
     bool analyticsConsent,
+    String? phoneNumber,
   });
 }
 
@@ -155,6 +163,7 @@ class __$$UserModelImplCopyWithImpl<$Res>
     Object? semester = null,
     Object? consentGivenAt = freezed,
     Object? analyticsConsent = null,
+    Object? phoneNumber = freezed,
   }) {
     return _then(
       _$UserModelImpl(
@@ -186,6 +195,10 @@ class __$$UserModelImplCopyWithImpl<$Res>
             ? _value.analyticsConsent
             : analyticsConsent // ignore: cast_nullable_to_non_nullable
                   as bool,
+        phoneNumber: freezed == phoneNumber
+            ? _value.phoneNumber
+            : phoneNumber // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -202,6 +215,7 @@ class _$UserModelImpl implements _UserModel {
     this.semester = 0,
     this.consentGivenAt,
     this.analyticsConsent = true,
+    this.phoneNumber,
   });
 
   factory _$UserModelImpl.fromJson(Map<String, dynamic> json) =>
@@ -227,10 +241,12 @@ class _$UserModelImpl implements _UserModel {
   @override
   @JsonKey()
   final bool analyticsConsent;
+  @override
+  final String? phoneNumber;
 
   @override
   String toString() {
-    return 'UserModel(uid: $uid, email: $email, universityId: $universityId, courseId: $courseId, semester: $semester, consentGivenAt: $consentGivenAt, analyticsConsent: $analyticsConsent)';
+    return 'UserModel(uid: $uid, email: $email, universityId: $universityId, courseId: $courseId, semester: $semester, consentGivenAt: $consentGivenAt, analyticsConsent: $analyticsConsent, phoneNumber: $phoneNumber)';
   }
 
   @override
@@ -249,7 +265,9 @@ class _$UserModelImpl implements _UserModel {
             (identical(other.consentGivenAt, consentGivenAt) ||
                 other.consentGivenAt == consentGivenAt) &&
             (identical(other.analyticsConsent, analyticsConsent) ||
-                other.analyticsConsent == analyticsConsent));
+                other.analyticsConsent == analyticsConsent) &&
+            (identical(other.phoneNumber, phoneNumber) ||
+                other.phoneNumber == phoneNumber));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -263,6 +281,7 @@ class _$UserModelImpl implements _UserModel {
     semester,
     consentGivenAt,
     analyticsConsent,
+    phoneNumber,
   );
 
   /// Create a copy of UserModel
@@ -288,6 +307,7 @@ abstract class _UserModel implements UserModel {
     final int semester,
     final DateTime? consentGivenAt,
     final bool analyticsConsent,
+    final String? phoneNumber,
   }) = _$UserModelImpl;
 
   factory _UserModel.fromJson(Map<String, dynamic> json) =
@@ -307,6 +327,8 @@ abstract class _UserModel implements UserModel {
   DateTime? get consentGivenAt;
   @override
   bool get analyticsConsent;
+  @override
+  String? get phoneNumber;
 
   /// Create a copy of UserModel
   /// with the given fields replaced by the non-null parameter values.

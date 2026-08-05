@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/cache/pdf_cache_manager.dart';
 import '../domain/user_model.dart';
 
 part 'auth_repository.g.dart';
@@ -29,8 +30,7 @@ class AuthRepository {
     final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
     if (googleUser == null) return null;
 
-    final GoogleSignInAuthentication googleAuth =
-        await googleUser.authentication;
+    final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
 
     final OAuthCredential credential = GoogleAuthProvider.credential(
       accessToken: googleAuth.accessToken,
@@ -89,6 +89,7 @@ class AuthRepository {
       }
 
       final analyticsConsent = data['analyticsConsent'] == true;
+      final phoneNumber = data['phoneNumber']?.toString();
 
       return UserModel(
         uid: userUid,
@@ -98,6 +99,7 @@ class AuthRepository {
         semester: semester,
         consentGivenAt: consentGivenAt,
         analyticsConsent: analyticsConsent,
+        phoneNumber: phoneNumber,
       );
     } catch (_) {
       return UserModel(uid: uid);
@@ -143,8 +145,77 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
-    await _firebaseAuth.signOut();
+    try {
+      await PdfCacheManager.instance.emptyCache();
+      await _googleSignIn.signOut();
+      await _firebaseAuth.signOut();
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> initiatePhoneVerification({
+    required String phoneNumber,
+    required Function(String verificationId) onCodeSent,
+    required Function(FirebaseAuthException e) onFailed,
+  }) async {
+    try {
+      await _firebaseAuth.verifyPhoneNumber(
+        phoneNumber: phoneNumber,
+        verificationCompleted: (PhoneAuthCredential credential) async {},
+        verificationFailed: onFailed,
+        codeSent: (String verificationId, int? resendToken) {
+          onCodeSent(verificationId);
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {},
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> linkPhoneNumber({
+    required String verificationId,
+    required String smsCode,
+  }) async {
+    try {
+      final user = _firebaseAuth.currentUser;
+      if (user == null) {
+        throw Exception('No authenticated user found.');
+      }
+
+      final credential = PhoneAuthProvider.credential(
+        verificationId: verificationId,
+        smsCode: smsCode,
+      );
+
+      final userCredential = await user.linkWithCredential(credential);
+      final updatedPhoneNumber =
+          userCredential.user?.phoneNumber ?? user.phoneNumber;
+
+      await _firestore.collection('users').doc(user.uid).update({
+        'phoneNumber': updatedPhoneNumber,
+      });
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    try {
+      final user = _firebaseAuth.currentUser;
+      if (user == null) {
+        throw Exception('No authenticated user found.');
+      }
+      final uid = user.uid;
+
+      await _firestore.collection('users').doc(uid).delete();
+      await PdfCacheManager.instance.emptyCache();
+      await user.delete();
+      await _googleSignIn.signOut();
+    } catch (e) {
+      rethrow;
+    }
   }
 }
 

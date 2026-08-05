@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
 
+import '../../../core/cache/pdf_cache_manager.dart';
+
 class PdfViewerScreen extends StatelessWidget {
   final String pdfUrl;
   final String documentTitle;
@@ -31,6 +33,7 @@ class PdfViewerScreen extends StatelessWidget {
               pageFling: true,
             ).cachedFromUrl(
               pdfUrl,
+              maxNrOfCacheObjects: maxPdfCacheCount,
               placeholder: (double progress) => Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
