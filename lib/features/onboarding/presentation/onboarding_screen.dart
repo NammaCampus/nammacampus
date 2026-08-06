@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'steps/profile_creation_loading_step.dart';
 import 'steps/select_course_step.dart';
+import 'steps/select_semester_step.dart';
 import 'steps/select_university_step.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -35,6 +37,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         children: [
           SelectUniversityStep(pageController: _pageController),
           SelectCourseStep(pageController: _pageController),
+          SelectSemesterStep(pageController: _pageController),
+          const ProfileCreationLoadingStep(),
         ],
       ),
     );
