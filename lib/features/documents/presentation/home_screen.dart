@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/dev_seed_service.dart';
 import '../data/document_repository.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -79,6 +80,18 @@ class HomeScreen extends ConsumerWidget {
             },
           );
         },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          await DevSeedService.seedMockResources();
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Seeding Complete')),
+            );
+          }
+        },
+        tooltip: 'Seed Mock Data',
+        child: const Icon(Icons.cloud_upload),
       ),
     );
   }
