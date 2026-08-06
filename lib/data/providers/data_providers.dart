@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/models/resource_model.dart';
+import '../../domain/models/university_model.dart';
 import '../../domain/models/user_model.dart';
 import '../repositories/resource_repository.dart';
+import '../repositories/university_repository.dart';
 import '../repositories/user_repository.dart';
 
 part 'data_providers.g.dart';
@@ -18,6 +20,17 @@ UserRepository userRepository(Ref ref) {
 @riverpod
 ResourceRepository resourceRepository(Ref ref) {
   return ResourceRepository(FirebaseFirestore.instance);
+}
+
+@riverpod
+UniversityRepository universityRepository(Ref ref) {
+  return UniversityRepository(FirebaseFirestore.instance);
+}
+
+@riverpod
+Future<List<UniversityModel>> universities(Ref ref) async {
+  final repo = ref.watch(universityRepositoryProvider);
+  return repo.getUniversities();
 }
 
 @riverpod

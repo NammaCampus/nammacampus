@@ -254,7 +254,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
           // Subtitle
           const Text(
-            'Notes, papers, journals and more,\nin one place.',
+            'Notes, Question papers, journals and more,\nin one place.',
             textAlign: TextAlign.center,
             style: AppTypography.supportingText,
           ),

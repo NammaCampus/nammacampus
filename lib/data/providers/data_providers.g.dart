@@ -42,6 +42,43 @@ final resourceRepositoryProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef ResourceRepositoryRef = AutoDisposeProviderRef<ResourceRepository>;
+String _$universityRepositoryHash() =>
+    r'08e1d67f21346b7bcfb284dc031de3d37e87c71a';
+
+/// See also [universityRepository].
+@ProviderFor(universityRepository)
+final universityRepositoryProvider =
+    AutoDisposeProvider<UniversityRepository>.internal(
+      universityRepository,
+      name: r'universityRepositoryProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$universityRepositoryHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef UniversityRepositoryRef = AutoDisposeProviderRef<UniversityRepository>;
+String _$universitiesHash() => r'e9363f02b953716ca957847ddcf10b519f003a1e';
+
+/// See also [universities].
+@ProviderFor(universities)
+final universitiesProvider =
+    AutoDisposeFutureProvider<List<UniversityModel>>.internal(
+      universities,
+      name: r'universitiesProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$universitiesHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef UniversitiesRef = AutoDisposeFutureProviderRef<List<UniversityModel>>;
 String _$userProfileStreamHash() => r'52ae4fea8b7417ea035584ed6adb0b56214967c3';
 
 /// See also [userProfileStream].

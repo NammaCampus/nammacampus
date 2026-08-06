@@ -8,10 +8,16 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/phone_verification_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
-import '../../features/documents/presentation/home_screen.dart';
 import '../../features/documents/presentation/pdf_viewer_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/shell/presentation/app_shell.dart';
+import '../../features/subject/presentation/subject_details_screen.dart';
+import '../../features/upload/presentation/upload_screen.dart';
+import '../../features/viewer/presentation/pdf_viewer_screen.dart' as viewer;
 
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -78,7 +84,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return '/onboarding';
       }
 
-      // 4. If user is authenticated AND has a universityId -> redirect to /home if on auth/onboarding flow
+      // 4. If user is authenticated AND has a universityId -> redirect to /home if on auth/onboarding/splash flow
       if (hasUniversity) {
         if (isSplash || isWelcome || isConsentGate || isLoggingIn || isOnboarding) {
           return '/home';
@@ -113,10 +119,69 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (BuildContext context, GoRouterState state) =>
             const OnboardingScreen(),
       ),
+
+      // Persistent App Shell with StatefulShellRoute.indexedStack
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppShell(navigationShell: navigationShell);
+        },
+        branches: [
+          // Branch 0: Home (/home)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+
+          // Branch 1: Upload (/upload)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/upload',
+                builder: (context, state) => const UploadScreen(),
+              ),
+            ],
+          ),
+
+          // Branch 2: Profile (/profile)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/profile',
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+
       GoRoute(
-        path: '/home',
+        path: '/edit-profile',
         builder: (BuildContext context, GoRouterState state) =>
-            const HomeScreen(),
+            const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/subject/:subjectName',
+        builder: (BuildContext context, GoRouterState state) {
+          final rawName = state.pathParameters['subjectName'] ?? '';
+          final subjectName = Uri.decodeComponent(rawName);
+          return SubjectDetailsScreen(subjectName: subjectName);
+        },
+      ),
+      GoRoute(
+        path: '/viewer',
+        builder: (BuildContext context, GoRouterState state) {
+          if (state.extra is Map<String, dynamic>) {
+            final map = state.extra as Map<String, dynamic>;
+            final title = (map['title'] as String?) ?? 'Document Viewer';
+            final url = (map['url'] as String?) ?? (map['cdnUrl'] as String?) ?? '';
+            return viewer.PdfViewerScreen(title: title, url: url);
+          }
+          return const viewer.PdfViewerScreen(title: 'Document Viewer', url: '');
+        },
       ),
       GoRoute(
         path: '/pdf_viewer',
