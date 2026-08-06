@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'steps/select_course_step.dart';
 import 'steps/select_university_step.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -33,6 +34,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         physics: const NeverScrollableScrollPhysics(),
         children: [
           SelectUniversityStep(pageController: _pageController),
+          SelectCourseStep(pageController: _pageController),
         ],
       ),
     );
