@@ -8,9 +8,9 @@ import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/utils/dev_seed_service.dart';
 import '../../../data/providers/data_providers.dart';
 import '../../../domain/models/resource_model.dart';
+import 'widgets/subject_rectangular_card.dart';
 
 /// Complete HomeScreen implementation based exactly on the reference mockup image.
 class HomeScreen extends ConsumerWidget {
@@ -98,25 +98,10 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primary,
-        tooltip: 'Test PDF Caching Viewer',
-        child: const Icon(
-          Icons.picture_as_pdf,
-          color: Colors.white,
-        ),
-        onPressed: () {
-          context.push('/viewer', extra: {
-            'title': 'Test PDF',
-            'url':
-                'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-          });
-        },
-      ),
     );
   }
 
-  /// Header Section with Greeting, Academic Subtitle, Dev Seed Button, Notification Bell, and Avatar
+  /// Header Section with Greeting, Academic Subtitle, Notification Bell, and Avatar
   Widget _buildHeader({
     required BuildContext context,
     required String displayName,
@@ -156,37 +141,6 @@ class HomeScreen extends ConsumerWidget {
         ),
 
         const SizedBox(width: AppSpacing.small),
-
-        // Temporary Dev Seed Bug Report Button
-        IconButton(
-          icon: const Icon(
-            Icons.bug_report,
-            color: AppColors.textPrimary,
-            size: 24,
-          ),
-          onPressed: () async {
-            try {
-              await DevSeedService.seedMockResources();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Test Data Injected'),
-                    backgroundColor: AppColors.primary,
-                  ),
-                );
-              }
-            } catch (e) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Seeding failed: ${e.toString()}'),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
-              }
-            }
-          },
-        ),
 
         // Notification Bell Icon with Red Dot Indicator
         Stack(
@@ -585,42 +539,25 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// Helper to group personalizedResourcesProvider resources by subjectName and render grid tiles
+  /// Helper to extract subjects from personalizedResourcesProvider and render SubjectRectangularCards
   Widget _buildGroupedSubjectsList(List<ResourceModel> resources) {
-    // Group resources by subjectName and count occurrences
-    final Map<String, int> subjectCounts = {};
+    // Map distinct subjectName -> subjectCode from resources
+    final Map<String, String> subjectsMap = {};
     for (final resource in resources) {
       final name = resource.subjectName.trim();
-      if (name.isNotEmpty) {
-        subjectCounts[name] = (subjectCounts[name] ?? 0) + 1;
+      if (name.isNotEmpty && !subjectsMap.containsKey(name)) {
+        subjectsMap[name] = resource.subjectCode.trim();
       }
     }
 
-    if (subjectCounts.isEmpty) {
+    if (subjectsMap.isEmpty) {
       return _buildEmptySubjectsMessage();
     }
 
-    final subjectList = subjectCounts.entries.toList();
-
-    // Color & Icon Palette matching reference mockup
-    final colors = [
-      const Color(0xFF8E44AD), // Purple (DBMS)
-      const Color(0xFF27AE60), // Green (OS)
-      const Color(0xFFE67E22), // Orange (CN)
-      const Color(0xFF2F66F6), // Blue (Java)
-      const Color(0xFFE91E63), // Pink (SE)
-    ];
-
-    final icons = [
-      Icons.storage_rounded,
-      Icons.desktop_windows_rounded,
-      Icons.hub_rounded,
-      Icons.code_rounded,
-      Icons.terminal_rounded,
-    ];
+    final subjectList = subjectsMap.entries.toList();
 
     return SizedBox(
-      height: 135,
+      height: 80,
       child: ListView.separated(
         physics: const BouncingScrollPhysics(),
         scrollDirection: Axis.horizontal,
@@ -630,77 +567,16 @@ class HomeScreen extends ConsumerWidget {
         itemBuilder: (context, index) {
           final entry = subjectList[index];
           final subjectName = entry.key;
-          final count = entry.value;
+          final subjectCode = entry.value;
 
-          final color = colors[index % colors.length];
-          final icon = icons[index % icons.length];
-
-          return Container(
-            width: 104,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              border: Border.all(
-                color: AppColors.border.withAlpha(120),
-                width: 1.0,
-              ),
-              boxShadow: AppElevation.level0,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  context.push('/subject/${Uri.encodeComponent(subjectName)}');
-                },
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.defaultSpacing),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Subject Academic Icon Square
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            icon,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.small),
-
-                      // Subject Name
-                      Text(
-                        subjectName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.cardTitle.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-
-                      // Notes Count
-                      Text(
-                        '$count ${count == 1 ? 'Note' : 'Notes'}',
-                        style: AppTypography.supportingText.copyWith(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          return SubjectRectangularCard(
+            subjectName: subjectName,
+            subjectCode: subjectCode,
+            onTap: () {
+              final targetParam =
+                  subjectCode.isNotEmpty ? subjectCode : subjectName;
+              context.push('/subject/${Uri.encodeComponent(targetParam)}');
+            },
           );
         },
       ),

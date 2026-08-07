@@ -6,295 +6,321 @@ import '../../../../core/components/empty_state.dart';
 import '../../../../core/components/error_state.dart';
 import '../../../../core/components/loading_state.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_elevation.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../data/providers/data_providers.dart';
+import '../../../../domain/models/resource_category.dart';
 import '../../../../domain/models/resource_model.dart';
+import '../../home/providers/resource_providers.dart';
+import '../providers/subject_filter_provider.dart';
+import 'widgets/document_card.dart';
 
-/// SubjectDetailsScreen displaying automated 4-tab categorized content for a specific subject.
+/// SubjectDetailsScreen displaying a unified feed with CustomScrollView and local Riverpod category filtering.
 class SubjectDetailsScreen extends ConsumerWidget {
-  final String subjectName;
+  final String subjectCode;
 
   const SubjectDetailsScreen({
     super.key,
-    required this.subjectName,
+    required this.subjectCode,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final resourcesAsync = ref.watch(personalizedResourcesProvider);
+    final resourcesAsync = ref.watch(subjectResourcesProvider(subjectCode));
+    final selectedFilter = ref.watch(selectedCategoryFilterProvider);
 
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.surface,
-          elevation: 0.5,
-          scrolledUnderElevation: 1,
-          iconTheme: const IconThemeData(color: AppColors.textPrimary),
-          title: Text(
-            subjectName,
-            style: AppTypography.screenTitle.copyWith(
-              fontSize: 20,
-              color: AppColors.textPrimary,
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // 1. Pinned SliverAppBar displaying subject title / code
+            SliverAppBar(
+              pinned: true,
+              floating: false,
+              elevation: 0.5,
+              backgroundColor: AppColors.surface,
+              iconTheme: const IconThemeData(color: AppColors.textPrimary),
+              title: Text(
+                subjectCode,
+                style: AppTypography.screenTitle.copyWith(
+                  fontSize: 20,
+                  color: AppColors.textPrimary,
+                ),
+              ),
             ),
-          ),
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            indicatorColor: AppColors.primary,
-            indicatorWeight: 3.0,
-            labelColor: AppColors.primary,
-            unselectedLabelColor: AppColors.textSecondary,
-            labelStyle: AppTypography.button.copyWith(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-            unselectedLabelStyle: AppTypography.button.copyWith(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-            ),
-            tabs: const [
-              Tab(text: 'Notes'),
-              Tab(text: 'Question Papers'),
-              Tab(text: 'Assignments'),
-              Tab(text: 'Syllabus'),
-            ],
-          ),
-        ),
-        body: resourcesAsync.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(AppSpacing.screenHorizontal),
-            child: LoadingState(itemCount: 5, itemHeight: 76),
-          ),
-          error: (error, stack) => ErrorState(
-            title: 'Failed to Load Resources',
-            description: 'Unable to connect to server. Please try again.',
-            onRetry: () => ref.refresh(personalizedResourcesProvider),
-          ),
-          data: (resources) {
-            // Filter resources by matching subjectName
-            final subjectResources = resources.where((r) {
-              return r.subjectName.trim().toLowerCase() ==
-                  subjectName.trim().toLowerCase();
-            }).toList();
 
-            // Filter into 4 category lists by fileType
-            final notes = subjectResources.where((r) {
-              final type = r.fileType.trim().toLowerCase();
-              return type == 'notes' || type == 'pdf' || type.isEmpty;
-            }).toList();
-
-            final papers = subjectResources.where((r) {
-              final type = r.fileType.trim().toLowerCase();
-              return type == 'pyq' || type == 'paper' || type == 'question_paper';
-            }).toList();
-
-            final assignments = subjectResources.where((r) {
-              final type = r.fileType.trim().toLowerCase();
-              return type == 'assignment' || type == 'assignments';
-            }).toList();
-
-            final syllabus = subjectResources.where((r) {
-              final type = r.fileType.trim().toLowerCase();
-              return type == 'syllabus';
-            }).toList();
-
-            return TabBarView(
-              children: [
-                _CategoryListView(
-                  categoryName: 'Notes',
-                  items: notes,
-                  fallbackIcon: Icons.description_outlined,
-                  subjectName: subjectName,
+            // 2. Filter Chips Section
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.defaultSpacing,
                 ),
-                _CategoryListView(
-                  categoryName: 'Question Papers',
-                  items: papers,
-                  fallbackIcon: Icons.quiz_outlined,
-                  subjectName: subjectName,
-                ),
-                _CategoryListView(
-                  categoryName: 'Assignments',
-                  items: assignments,
-                  fallbackIcon: Icons.assignment_outlined,
-                  subjectName: subjectName,
-                ),
-                _CategoryListView(
-                  categoryName: 'Syllabus',
-                  items: syllabus,
-                  fallbackIcon: Icons.menu_book_outlined,
-                  subjectName: subjectName,
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// Category ListView displaying resource cards or an EmptyState if empty
-class _CategoryListView extends StatelessWidget {
-  final String categoryName;
-  final List<ResourceModel> items;
-  final IconData fallbackIcon;
-  final String subjectName;
-
-  const _CategoryListView({
-    required this.categoryName,
-    required this.items,
-    required this.fallbackIcon,
-    required this.subjectName,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (items.isEmpty) {
-      return EmptyState(
-        icon: fallbackIcon,
-        title: 'No $categoryName Uploaded Yet',
-        description:
-            'No $categoryName documents have been uploaded for $subjectName yet.',
-      );
-    }
-
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenHorizontal,
-        vertical: AppSpacing.defaultSpacing,
-      ),
-      itemCount: items.length,
-      separatorBuilder: (context, index) =>
-          const SizedBox(height: AppSpacing.defaultSpacing),
-      itemBuilder: (context, index) {
-        final resource = items[index];
-        return _ResourceTile(resource: resource);
-      },
-    );
-  }
-}
-
-/// Reusable resource tile displaying title, type icon, date, and chevron
-class _ResourceTile extends StatelessWidget {
-  final ResourceModel resource;
-
-  const _ResourceTile({required this.resource});
-
-  IconData _getIconForFileType(String fileType) {
-    final type = fileType.trim().toLowerCase();
-    if (type == 'pyq' || type == 'paper' || type == 'question_paper') {
-      return Icons.quiz_outlined;
-    } else if (type == 'assignment' || type == 'assignments') {
-      return Icons.assignment_outlined;
-    } else if (type == 'syllabus') {
-      return Icons.menu_book_outlined;
-    }
-    return Icons.description_outlined;
-  }
-
-  String _formatDate(DateTime? date) {
-    if (date == null) return '';
-    return 'Added on ${date.day}/${date.month}/${date.year}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final iconData = _getIconForFileType(resource.fileType);
-    final dateString = _formatDate(resource.createdAt);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.border.withAlpha(120),
-          width: 1.0,
-        ),
-        boxShadow: AppElevation.level0,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            context.push('/viewer', extra: {
-              'title': resource.title,
-              'url': resource.cdnUrl,
-            });
-          },
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.defaultSpacing),
-            child: Row(
-              children: [
-                // Academic File Type Icon Container
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(AppRadius.chip),
-                    border: Border.all(
-                      color: AppColors.primary.withAlpha(50),
-                      width: 1,
+                child: SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenHorizontal,
                     ),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      iconData,
-                      color: AppColors.primary,
-                      size: 22,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: AppSpacing.defaultSpacing),
-
-                // Resource Title & Date Subtitle
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        resource.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.cardTitle.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                      // 'All' Chip
+                      ChoiceChip(
+                        label: const Text('All'),
+                        selected: selectedFilter == null,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: AppColors.surface,
+                        labelStyle: TextStyle(
+                          color: selectedFilter == null
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                          fontWeight: selectedFilter == null
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          fontSize: 13,
                         ),
-                      ),
-                      if (dateString.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          dateString,
-                          style: AppTypography.supportingText.copyWith(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.chip),
+                          side: BorderSide(
+                            color: selectedFilter == null
+                                ? AppColors.primary
+                                : AppColors.border.withAlpha(150),
                           ),
                         ),
-                      ],
+                        onSelected: (bool selected) {
+                          if (selected) {
+                            ref
+                                .read(selectedCategoryFilterProvider.notifier)
+                                .state = null;
+                          }
+                        },
+                      ),
+                      const SizedBox(width: AppSpacing.small),
+
+                      // Category Enum Chips
+                      ...ResourceCategory.values.map((cat) {
+                        final isSelected = selectedFilter == cat;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.small),
+                          child: ChoiceChip(
+                            label: Text(cat.displayName),
+                            selected: isSelected,
+                            selectedColor: AppColors.primary,
+                            backgroundColor: AppColors.surface,
+                            labelStyle: TextStyle(
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              fontSize: 13,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.chip),
+                              side: BorderSide(
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : AppColors.border.withAlpha(150),
+                              ),
+                            ),
+                            onSelected: (bool selected) {
+                              ref
+                                  .read(selectedCategoryFilterProvider.notifier)
+                                  .state = selected ? cat : null;
+                            },
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ),
-
-                const SizedBox(width: AppSpacing.small),
-
-                // Trailing Chevron Icon
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                  size: 20,
-                ),
-              ],
+              ),
             ),
-          ),
+
+            // 3. Smart Feed List (SliverList / Async handling)
+            resourcesAsync.when(
+              loading: () => const SliverFillRemaining(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.screenHorizontal),
+                  child: LoadingState(itemCount: 5, itemHeight: 76),
+                ),
+              ),
+              error: (error, stack) => SliverFillRemaining(
+                child: ErrorState(
+                  title: 'Failed to Load Resources',
+                  description: 'Unable to connect to server. Please try again.',
+                  onRetry: () => ref.refresh(subjectResourcesProvider(subjectCode)),
+                ),
+              ),
+              data: (resources) {
+                if (resources.isEmpty) {
+                  return const SliverFillRemaining(
+                    child: EmptyState(
+                      icon: Icons.menu_book_outlined,
+                      title: 'No Documents Found',
+                      description:
+                          'No study materials have been uploaded for this subject yet.',
+                    ),
+                  );
+                }
+
+                // If a specific filter is selected
+                if (selectedFilter != null) {
+                  final filtered = resources
+                      .where((r) => r.category == selectedFilter)
+                      .toList();
+
+                  if (filtered.isEmpty) {
+                    return SliverFillRemaining(
+                      child: EmptyState(
+                        icon: Icons.find_in_page_outlined,
+                        title: 'No ${selectedFilter.displayName} Available',
+                        description:
+                            'There are no documents matching the selected filter.',
+                      ),
+                    );
+                  }
+
+                  return SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenHorizontal,
+                      vertical: AppSpacing.small,
+                    ),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final resource = filtered[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.defaultSpacing,
+                            ),
+                            child: DocumentCard(
+                              resource: resource,
+                              onTap: () {
+                                context.push('/viewer', extra: {
+                                  'title': resource.title,
+                                  'url': resource.fileUrl,
+                                });
+                              },
+                            ),
+                          );
+                        },
+                        childCount: filtered.length,
+                      ),
+                    ),
+                  );
+                }
+
+                // Filter is NULL ('All' state): Pin Syllabus item to top, group remaining items by category
+                final syllabusItems = resources
+                    .where((r) => r.category == ResourceCategory.syllabus)
+                    .toList();
+                final remainingItems = resources
+                    .where((r) => r.category != ResourceCategory.syllabus)
+                    .toList();
+
+                // Group remaining items by category
+                final Map<ResourceCategory, List<ResourceModel>> grouped = {};
+                for (final item in remainingItems) {
+                  grouped.putIfAbsent(item.category, () => []).add(item);
+                }
+
+                return SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screenHorizontal,
+                    vertical: AppSpacing.small,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        // 1. Pinned Syllabus Items at the very top
+                        if (index < syllabusItems.length) {
+                          final item = syllabusItems[index];
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (index == 0) _buildSectionHeader('📌 Syllabus'),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.defaultSpacing,
+                                ),
+                                child: DocumentCard(
+                                  resource: item,
+                                  onTap: () {
+                                    context.push('/viewer', extra: {
+                                      'title': item.title,
+                                      'url': item.fileUrl,
+                                    });
+                                  },
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+
+                        // 2. Remaining Grouped Categories
+                        int cursor = syllabusItems.length;
+                        for (final entry in grouped.entries) {
+                          final category = entry.key;
+                          final items = entry.value;
+
+                          if (index >= cursor && index < cursor + items.length) {
+                            final itemIndex = index - cursor;
+                            final item = items[itemIndex];
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (itemIndex == 0)
+                                  _buildSectionHeader(category.displayName),
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.defaultSpacing,
+                                  ),
+                                  child: DocumentCard(
+                                    resource: item,
+                                    onTap: () {
+                                      context.push('/viewer', extra: {
+                                        'title': item.title,
+                                        'url': item.fileUrl,
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+                          cursor += items.length;
+                        }
+
+                        return const SizedBox.shrink();
+                      },
+                      childCount: syllabusItems.length + remainingItems.length,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: AppSpacing.small,
+        bottom: AppSpacing.defaultSpacing,
+      ),
+      child: Text(
+        title,
+        style: AppTypography.sectionTitle.copyWith(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: AppColors.textPrimary,
         ),
       ),
     );

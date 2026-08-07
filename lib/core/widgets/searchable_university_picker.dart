@@ -129,12 +129,28 @@ class SearchableUniversityPicker extends ConsumerWidget {
             FocusNode focusNode,
             VoidCallback onFieldSubmitted,
           ) {
+            focusNode.addListener(() {
+              if (!focusNode.hasFocus) {
+                // Restore previous text if focus lost without selecting a new option
+                if (textEditingController.text.trim().isEmpty &&
+                    initialText.isNotEmpty) {
+                  textEditingController.text = initialText;
+                }
+              }
+            });
+
             return TextFormField(
               controller: textEditingController,
               focusNode: focusNode,
               style: AppTypography.body.copyWith(
                 color: AppColors.textPrimary,
               ),
+              onTap: () {
+                // Clear field on tap to allow typing fresh query easily
+                if (textEditingController.text == initialText) {
+                  textEditingController.clear();
+                }
+              },
               validator: (val) {
                 if (val == null || val.trim().isEmpty) {
                   return 'Please select a university';
@@ -147,11 +163,22 @@ class SearchableUniversityPicker extends ConsumerWidget {
                   color: AppColors.textSecondary,
                   size: 20,
                 ),
-                suffixIcon: const Icon(
-                  Icons.arrow_drop_down,
-                  color: AppColors.textSecondary,
-                  size: 24,
-                ),
+                suffixIcon: textEditingController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(
+                          Icons.clear,
+                          color: AppColors.textSecondary,
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          textEditingController.clear();
+                        },
+                      )
+                    : const Icon(
+                        Icons.arrow_drop_down,
+                        color: AppColors.textSecondary,
+                        size: 24,
+                      ),
                 hintText: 'Search & select university',
                 hintStyle: AppTypography.supportingText.copyWith(
                   color: AppColors.textSecondary,

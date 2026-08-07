@@ -16,7 +16,6 @@ import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/subject/presentation/subject_details_screen.dart';
-import '../../features/upload/presentation/upload_screen.dart';
 import '../../features/viewer/presentation/pdf_viewer_screen.dart' as viewer;
 
 class RouterNotifier extends ChangeNotifier {
@@ -136,17 +135,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // Branch 1: Upload (/upload)
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/upload',
-                builder: (context, state) => const UploadScreen(),
-              ),
-            ],
-          ),
-
-          // Branch 2: Profile (/profile)
+          // Branch 1: Profile (/profile)
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -164,11 +153,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             const EditProfileScreen(),
       ),
       GoRoute(
-        path: '/subject/:subjectName',
+        path: '/subject/:subjectCode',
         builder: (BuildContext context, GoRouterState state) {
-          final rawName = state.pathParameters['subjectName'] ?? '';
-          final subjectName = Uri.decodeComponent(rawName);
-          return SubjectDetailsScreen(subjectName: subjectName);
+          final rawParam = state.pathParameters['subjectCode'] ?? '';
+          final subjectCode = Uri.decodeComponent(rawParam);
+          return SubjectDetailsScreen(subjectCode: subjectCode);
         },
       ),
       GoRoute(

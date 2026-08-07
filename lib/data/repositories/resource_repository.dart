@@ -6,6 +6,19 @@ class ResourceRepository {
 
   ResourceRepository(this._firestore);
 
+  /// Fetch all resources for a specific subject by matching subjectCode in Firestore
+  Future<List<ResourceModel>> getResourcesBySubject(String subjectCode) async {
+    final querySnapshot = await _firestore
+        .collection('resources')
+        .where('subjectCode', isEqualTo: subjectCode)
+        .get();
+
+    return querySnapshot.docs
+        .map((doc) => ResourceModel.fromFirestore(doc))
+        .toList();
+  }
+
+  /// Fetch personalized resources matching user's universityId, course, and semester
   Future<List<ResourceModel>> getPersonalizedResources({
     required String universityId,
     required String course,
@@ -16,7 +29,6 @@ class ResourceRepository {
         .where('universityId', isEqualTo: universityId)
         .where('course', isEqualTo: course)
         .where('semester', isEqualTo: semester)
-        .orderBy('createdAt', descending: true)
         .get();
 
     return querySnapshot.docs

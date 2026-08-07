@@ -72,19 +72,11 @@ class AppShell extends StatelessWidget {
                 ),
                 _NavItem(
                   icon: currentIndex == 1
-                      ? Icons.add_circle_rounded
-                      : Icons.add_circle_outline_rounded,
-                  label: 'Upload',
-                  isSelected: currentIndex == 1,
-                  onTap: () => _onTap(1),
-                ),
-                _NavItem(
-                  icon: currentIndex == 2
                       ? Icons.person_rounded
                       : Icons.person_outline_rounded,
                   label: 'Profile',
-                  isSelected: currentIndex == 2,
-                  onTap: () => _onTap(2),
+                  isSelected: currentIndex == 1,
+                  onTap: () => _onTap(1),
                 ),
               ],
             ),
@@ -117,7 +109,7 @@ class _NavItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.chip),
       child: SizedBox(
-        width: 72,
+        width: 80,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

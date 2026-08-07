@@ -10,38 +10,32 @@ _$ResourceModelImpl _$$ResourceModelImplFromJson(Map<String, dynamic> json) =>
     _$ResourceModelImpl(
       id: json['id'] as String,
       title: json['title'] as String,
-      description: json['description'] as String?,
-      cdnUrl: json['cdnUrl'] as String,
-      fileType: json['fileType'] as String,
-      universityId: json['universityId'] as String,
-      course: json['course'] as String,
-      semester: (json['semester'] as num).toInt(),
       subjectName: json['subjectName'] as String,
-      uploadedBy: json['uploadedBy'] as String,
-      hasAcceptedTerms: json['hasAcceptedTerms'] as bool,
-      consentTimestamp: const TimestampConverter().fromJson(
-        json['consentTimestamp'] as Timestamp?,
-      ),
-      createdAt: const TimestampConverter().fromJson(
-        json['createdAt'] as Timestamp?,
-      ),
+      subjectCode: json['subjectCode'] as String,
+      category: $enumDecode(_$ResourceCategoryEnumMap, json['category']),
+      unit: (json['unit'] as num?)?.toInt(),
+      fileUrl: json['fileUrl'] as String,
+      sizeInBytes: (json['sizeInBytes'] as num).toInt(),
+      uploadedAt: DateTime.parse(json['uploadedAt'] as String),
     );
 
 Map<String, dynamic> _$$ResourceModelImplToJson(_$ResourceModelImpl instance) =>
     <String, dynamic>{
       'id': instance.id,
       'title': instance.title,
-      'description': instance.description,
-      'cdnUrl': instance.cdnUrl,
-      'fileType': instance.fileType,
-      'universityId': instance.universityId,
-      'course': instance.course,
-      'semester': instance.semester,
       'subjectName': instance.subjectName,
-      'uploadedBy': instance.uploadedBy,
-      'hasAcceptedTerms': instance.hasAcceptedTerms,
-      'consentTimestamp': const TimestampConverter().toJson(
-        instance.consentTimestamp,
-      ),
-      'createdAt': const TimestampConverter().toJson(instance.createdAt),
+      'subjectCode': instance.subjectCode,
+      'category': _$ResourceCategoryEnumMap[instance.category]!,
+      'unit': instance.unit,
+      'fileUrl': instance.fileUrl,
+      'sizeInBytes': instance.sizeInBytes,
+      'uploadedAt': instance.uploadedAt.toIso8601String(),
     };
+
+const _$ResourceCategoryEnumMap = {
+  ResourceCategory.syllabus: 'syllabus',
+  ResourceCategory.note: 'note',
+  ResourceCategory.pyq: 'pyq',
+  ResourceCategory.assignment: 'assignment',
+  ResourceCategory.record: 'record',
+};

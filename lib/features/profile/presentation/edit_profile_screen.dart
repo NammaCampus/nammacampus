@@ -35,10 +35,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.initState();
     _displayNameController = TextEditingController();
     _semesterController = TextEditingController();
+    _displayNameController.addListener(_onNameChanged);
+  }
+
+  void _onNameChanged() {
+    setState(() {});
   }
 
   @override
   void dispose() {
+    _displayNameController.removeListener(_onNameChanged);
     _displayNameController.dispose();
     _semesterController.dispose();
     super.dispose();
@@ -50,13 +56,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final userProfile = ref.read(userProfileStreamProvider).valueOrNull;
     final universities = ref.read(universitiesProvider).valueOrNull;
 
-    if (userProfile != null) {
+    if (userProfile != null && universities != null) {
       _displayNameController.text = userProfile.displayName ?? '';
       _selectedCourse = userProfile.course;
       _semesterController.text =
           userProfile.semester != null ? userProfile.semester.toString() : '';
 
-      if (universities != null && userProfile.universityId != null) {
+      if (userProfile.universityId != null) {
         _selectedUniversity = universities.firstWhere(
           (u) =>
               u.id == userProfile.universityId ||
@@ -119,8 +125,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           ? _selectedUniversity!.id
           : _selectedUniversity!.universityId;
 
+      final enteredName = _displayNameController.text.trim();
       final updatedUser = currentUser.copyWith(
-        displayName: _displayNameController.text.trim(),
+        displayName: enteredName.isNotEmpty ? enteredName : currentUser.displayName,
         universityId: targetUniId,
         course: _selectedCourse,
         semester: parsedSemester,
@@ -176,6 +183,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
 
     final availableCourses = _selectedUniversity?.courses ?? [];
+    final hasName = _displayNameController.text.trim().isNotEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -202,23 +210,39 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Full Name Input
-                _buildLabel('Full Name'),
+                // Full Name Input (Optional with suggestion)
+                Row(
+                  children: [
+                    _buildLabel('Full Name'),
+                    const SizedBox(width: 6),
+                    Text(
+                      '(Optional)',
+                      style: AppTypography.supportingText.copyWith(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: AppSpacing.small),
                 TextFormField(
                   controller: _displayNameController,
                   style: AppTypography.body.copyWith(
                     color: AppColors.textPrimary,
                   ),
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Please enter your full name';
-                    }
-                    return null;
-                  },
                   decoration: _buildInputDecoration(
                     hintText: 'Enter your full name',
                     icon: Icons.person_outline,
+                  ).copyWith(
+                    helperText: hasName
+                        ? null
+                        : '💡 Suggestion: Adding your name helps personalize your profile.',
+                    helperStyle: hasName
+                        ? null
+                        : AppTypography.supportingText.copyWith(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                          ),
                   ),
                 ),
 
@@ -228,6 +252,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 _buildLabel('University / College'),
                 const SizedBox(height: AppSpacing.small),
                 SearchableUniversityPicker(
+                  key: ValueKey(
+                    _selectedUniversity?.id ??
+                        _selectedUniversity?.universityId ??
+                        'picker_$_isInitialized',
+                  ),
                   selectedUniversity: _selectedUniversity,
                   initialUniversityId:
                       ref.read(userProfileStreamProvider).valueOrNull?.universityId,
