@@ -6,16 +6,16 @@ import '../../../../core/components/empty_state.dart';
 import '../../../../core/components/error_state.dart';
 import '../../../../core/components/loading_state.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../domain/models/resource_category.dart';
 import '../../../../domain/models/resource_model.dart';
 import '../../home/providers/resource_providers.dart';
-import '../providers/subject_filter_provider.dart';
+import '../providers/selected_category_provider.dart';
+import 'widgets/category_filter_bar.dart';
 import 'widgets/document_card.dart';
 
-/// SubjectDetailsScreen displaying a unified feed with CustomScrollView and local Riverpod category filtering.
+/// SubjectDetailsScreen displaying a unified feed with CustomScrollView and dynamic category filtering.
 class SubjectDetailsScreen extends ConsumerWidget {
   final String subjectCode;
 
@@ -27,7 +27,7 @@ class SubjectDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final resourcesAsync = ref.watch(subjectResourcesProvider(subjectCode));
-    final selectedFilter = ref.watch(selectedCategoryFilterProvider);
+    final selectedCategory = ref.watch(selectedSubjectCategoryProvider(subjectCode));
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -51,91 +51,13 @@ class SubjectDetailsScreen extends ConsumerWidget {
               ),
             ),
 
-            // 2. Filter Chips Section
+            // 2. Dynamic Horizontal Category Filter Bar
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   vertical: AppSpacing.defaultSpacing,
                 ),
-                child: SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.screenHorizontal,
-                    ),
-                    children: [
-                      // 'All' Chip
-                      ChoiceChip(
-                        label: const Text('All'),
-                        selected: selectedFilter == null,
-                        selectedColor: AppColors.primary,
-                        backgroundColor: AppColors.surface,
-                        labelStyle: TextStyle(
-                          color: selectedFilter == null
-                              ? Colors.white
-                              : AppColors.textSecondary,
-                          fontWeight: selectedFilter == null
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                          fontSize: 13,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.chip),
-                          side: BorderSide(
-                            color: selectedFilter == null
-                                ? AppColors.primary
-                                : AppColors.border.withAlpha(150),
-                          ),
-                        ),
-                        onSelected: (bool selected) {
-                          if (selected) {
-                            ref
-                                .read(selectedCategoryFilterProvider.notifier)
-                                .state = null;
-                          }
-                        },
-                      ),
-                      const SizedBox(width: AppSpacing.small),
-
-                      // Category Enum Chips
-                      ...ResourceCategory.values.map((cat) {
-                        final isSelected = selectedFilter == cat;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.small),
-                          child: ChoiceChip(
-                            label: Text(cat.displayName),
-                            selected: isSelected,
-                            selectedColor: AppColors.primary,
-                            backgroundColor: AppColors.surface,
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.textSecondary,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              fontSize: 13,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.chip),
-                              side: BorderSide(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.border.withAlpha(150),
-                              ),
-                            ),
-                            onSelected: (bool selected) {
-                              ref
-                                  .read(selectedCategoryFilterProvider.notifier)
-                                  .state = selected ? cat : null;
-                            },
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
+                child: CategoryFilterBar(subjectCode: subjectCode),
               ),
             ),
 
@@ -166,17 +88,17 @@ class SubjectDetailsScreen extends ConsumerWidget {
                   );
                 }
 
-                // If a specific filter is selected
-                if (selectedFilter != null) {
+                // If a specific category is selected (not 'All')
+                if (selectedCategory != ResourceCategory.all) {
                   final filtered = resources
-                      .where((r) => r.category == selectedFilter)
+                      .where((r) => r.category == selectedCategory)
                       .toList();
 
                   if (filtered.isEmpty) {
                     return SliverFillRemaining(
                       child: EmptyState(
                         icon: Icons.find_in_page_outlined,
-                        title: 'No ${selectedFilter.displayName} Available',
+                        title: 'No ${selectedCategory.displayName} Available',
                         description:
                             'There are no documents matching the selected filter.',
                       ),
@@ -199,10 +121,9 @@ class SubjectDetailsScreen extends ConsumerWidget {
                             child: DocumentCard(
                               resource: resource,
                               onTap: () {
-                                context.push('/viewer', extra: {
-                                  'title': resource.title,
-                                  'url': resource.fileUrl,
-                                });
+                                context.push(
+                                  '/pdf-viewer?url=${Uri.encodeComponent(resource.fileUrl)}&title=${Uri.encodeComponent(resource.title)}',
+                                );
                               },
                             ),
                           );
@@ -249,10 +170,9 @@ class SubjectDetailsScreen extends ConsumerWidget {
                                 child: DocumentCard(
                                   resource: item,
                                   onTap: () {
-                                    context.push('/viewer', extra: {
-                                      'title': item.title,
-                                      'url': item.fileUrl,
-                                    });
+                                    context.push(
+                                      '/pdf-viewer?url=${Uri.encodeComponent(item.fileUrl)}&title=${Uri.encodeComponent(item.title)}',
+                                    );
                                   },
                                 ),
                               ),
@@ -282,10 +202,9 @@ class SubjectDetailsScreen extends ConsumerWidget {
                                   child: DocumentCard(
                                     resource: item,
                                     onTap: () {
-                                      context.push('/viewer', extra: {
-                                        'title': item.title,
-                                        'url': item.fileUrl,
-                                      });
+                                      context.push(
+                                        '/pdf-viewer?url=${Uri.encodeComponent(item.fileUrl)}&title=${Uri.encodeComponent(item.title)}',
+                                      );
                                     },
                                   ),
                                 ),

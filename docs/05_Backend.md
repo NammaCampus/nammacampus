@@ -23,7 +23,8 @@
 * `semester` (Number)
 * `subject` (String)
 * `title` (String)
-* `pdfUrl` (String - Cloud Storage Path)
+* `pdfUrl` (String - Cloud Storage Path or CDN URL)
+* `updatedAt` (Timestamp)
 
 ## Security Rules Logic
 * `users` collection: Users can only read and write to their own document matching their `request.auth.uid`.

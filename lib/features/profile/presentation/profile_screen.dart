@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,15 +9,84 @@ import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../data/providers/data_providers.dart';
+import '../../../core/utils/firestore_seeder.dart';
+import '../providers/user_profile_provider.dart';
 
 /// ProfileScreen displaying user avatar, name, email, academic info card, and action buttons.
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final userProfileAsync = ref.watch(userProfileStreamProvider);
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  bool _isSeeding = false;
+
+  Future<void> _handleSeedFirestore() async {
+    if (_isSeeding) return;
+
+    setState(() {
+      _isSeeding = true;
+    });
+
+    try {
+      await seedFirestoreData();
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: const [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Database Seeded Successfully!',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.green.shade700,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Seeding Failed: ${e.toString()}',
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSeeding = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userAsync = ref.watch(userProfileStreamProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -32,7 +102,7 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
       body: SafeArea(
-        child: userProfileAsync.when(
+        child: userAsync.when(
           loading: () => const Padding(
             padding: EdgeInsets.all(AppSpacing.screenHorizontal),
             child: LoadingState(itemCount: 4, itemHeight: 70),
@@ -51,14 +121,19 @@ class ProfileScreen extends ConsumerWidget {
                 'Student';
             final email = profile?.email ?? 'No email available';
             final photoUrl = profile?.photoUrl;
-            final university = profile?.universityId?.trim().isNotEmpty == true
+            final university = (profile?.universityId?.trim().isNotEmpty == true)
                 ? profile!.universityId!
                 : 'Not set';
-            final course = profile?.course?.trim().isNotEmpty == true
-                ? profile!.course!
-                : 'Not set';
-            final semester = profile?.semester != null
-                ? '${profile!.semester}th Semester'
+            final courseId = (profile?.courseId?.trim().isNotEmpty == true)
+                ? profile!.courseId!
+                : (profile?.course?.trim().isNotEmpty == true
+                    ? profile!.course!
+                    : 'Not set');
+            final scheme = (profile?.syllabusScheme?.trim().isNotEmpty == true)
+                ? profile!.syllabusScheme!
+                : '2022';
+            final semester = profile?.semester != null && profile!.semester! > 0
+                ? '${profile.semester}th Semester'
                 : 'Not set';
 
             return ListView(
@@ -158,7 +233,13 @@ class ProfileScreen extends ConsumerWidget {
                       _buildInfoRow(
                         icon: Icons.school_outlined,
                         label: 'Course',
-                        value: course,
+                        value: courseId,
+                      ),
+                      const Divider(color: AppColors.divider, height: 24),
+                      _buildInfoRow(
+                        icon: Icons.layers_outlined,
+                        label: 'Syllabus Scheme',
+                        value: scheme,
                       ),
                       const Divider(color: AppColors.divider, height: 24),
                       _buildInfoRow(
@@ -196,23 +277,46 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
 
-                const SizedBox(height: AppSpacing.defaultSpacing),
-
-                // Sign Out Button Placeholder
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      debugPrint('Sign out clicked');
-                    },
-                    child: Text(
-                      'Sign Out',
-                      style: AppTypography.button.copyWith(
-                        color: AppColors.error,
-                        fontWeight: FontWeight.w600,
+                // DEV ONLY - Firestore Database Seeder Button (kDebugMode only)
+                if (kDebugMode) ...[
+                  const SizedBox(height: AppSpacing.defaultSpacing),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: _isSeeding ? null : _handleSeedFirestore,
+                      icon: _isSeeding
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.cloud_upload_outlined, color: Colors.white),
+                      label: Text(
+                        _isSeeding
+                            ? 'SEEDING FIRESTORE...'
+                            : 'SEED FIRESTORE DATA (DEV ONLY)',
+                        style: AppTypography.button.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        elevation: 2,
+                        backgroundColor: Colors.deepOrange.shade700,
+                        disabledBackgroundColor: Colors.deepOrange.shade300,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadius.pillRadius,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
+                const SizedBox(height: AppSpacing.large),
               ],
             );
           },

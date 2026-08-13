@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/cache/pdf_cache_manager.dart';
+import '../../../core/utils/course_utils.dart';
 import '../domain/user_model.dart';
 
 part 'auth_repository.g.dart';
@@ -127,21 +129,37 @@ class AuthRepository {
     });
   }
 
-  Future<void> updateUserAcademicProfile(
-    String universityId,
-    String courseId,
-    int semester,
-  ) async {
+  Future<void> updateUserAcademicProfile({
+    required String universityId,
+    required String courseId,
+    required int semester,
+    String syllabusScheme = '2022',
+    String? courseName,
+  }) async {
     final uid = _firebaseAuth.currentUser?.uid;
     if (uid == null) {
       throw Exception('User is not logged in');
     }
 
-    await _firestore.collection('users').doc(uid).update({
-      'universityId': universityId,
-      'courseId': courseId,
-      'semester': semester,
-    });
+    final normalizedCourseId = CourseUtils.normalizeCourseId(courseId);
+    final displayCourseName = (courseName != null && courseName.isNotEmpty)
+        ? courseName
+        : CourseUtils.getDisplayName(courseId, fallback: courseId);
+
+    try {
+      await _firestore.collection('users').doc(uid).set({
+        'universityId': universityId,
+        'courseId': normalizedCourseId,
+        'course': displayCourseName,
+        'syllabusScheme': syllabusScheme,
+        'semester': semester,
+        'isOnboardingComplete': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Firebase error in updateUserAcademicProfile: $e');
+      rethrow;
+    }
   }
 
   Future<void> signOut() async {

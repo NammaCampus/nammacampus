@@ -27,6 +27,8 @@ mixin _$UserModel {
   String? get photoUrl => throw _privateConstructorUsedError;
   String? get universityId => throw _privateConstructorUsedError;
   String? get course => throw _privateConstructorUsedError;
+  String? get courseId => throw _privateConstructorUsedError;
+  String? get syllabusScheme => throw _privateConstructorUsedError;
   int? get semester => throw _privateConstructorUsedError;
   bool get isOnboardingComplete => throw _privateConstructorUsedError;
   @TimestampConverter()
@@ -56,6 +58,8 @@ abstract class $UserModelCopyWith<$Res> {
     String? photoUrl,
     String? universityId,
     String? course,
+    String? courseId,
+    String? syllabusScheme,
     int? semester,
     bool isOnboardingComplete,
     @TimestampConverter() DateTime? createdAt,
@@ -84,6 +88,8 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
     Object? photoUrl = freezed,
     Object? universityId = freezed,
     Object? course = freezed,
+    Object? courseId = freezed,
+    Object? syllabusScheme = freezed,
     Object? semester = freezed,
     Object? isOnboardingComplete = null,
     Object? createdAt = freezed,
@@ -114,6 +120,14 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
             course: freezed == course
                 ? _value.course
                 : course // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            courseId: freezed == courseId
+                ? _value.courseId
+                : courseId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            syllabusScheme: freezed == syllabusScheme
+                ? _value.syllabusScheme
+                : syllabusScheme // ignore: cast_nullable_to_non_nullable
                       as String?,
             semester: freezed == semester
                 ? _value.semester
@@ -153,6 +167,8 @@ abstract class _$$UserModelImplCopyWith<$Res>
     String? photoUrl,
     String? universityId,
     String? course,
+    String? courseId,
+    String? syllabusScheme,
     int? semester,
     bool isOnboardingComplete,
     @TimestampConverter() DateTime? createdAt,
@@ -180,6 +196,8 @@ class __$$UserModelImplCopyWithImpl<$Res>
     Object? photoUrl = freezed,
     Object? universityId = freezed,
     Object? course = freezed,
+    Object? courseId = freezed,
+    Object? syllabusScheme = freezed,
     Object? semester = freezed,
     Object? isOnboardingComplete = null,
     Object? createdAt = freezed,
@@ -210,6 +228,14 @@ class __$$UserModelImplCopyWithImpl<$Res>
         course: freezed == course
             ? _value.course
             : course // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        courseId: freezed == courseId
+            ? _value.courseId
+            : courseId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        syllabusScheme: freezed == syllabusScheme
+            ? _value.syllabusScheme
+            : syllabusScheme // ignore: cast_nullable_to_non_nullable
                   as String?,
         semester: freezed == semester
             ? _value.semester
@@ -242,6 +268,8 @@ class _$UserModelImpl implements _UserModel {
     this.photoUrl,
     this.universityId,
     this.course,
+    this.courseId,
+    this.syllabusScheme = '2022',
     this.semester,
     this.isOnboardingComplete = false,
     @TimestampConverter() this.createdAt,
@@ -264,6 +292,11 @@ class _$UserModelImpl implements _UserModel {
   @override
   final String? course;
   @override
+  final String? courseId;
+  @override
+  @JsonKey()
+  final String? syllabusScheme;
+  @override
   final int? semester;
   @override
   @JsonKey()
@@ -277,7 +310,7 @@ class _$UserModelImpl implements _UserModel {
 
   @override
   String toString() {
-    return 'UserModel(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, universityId: $universityId, course: $course, semester: $semester, isOnboardingComplete: $isOnboardingComplete, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'UserModel(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, universityId: $universityId, course: $course, courseId: $courseId, syllabusScheme: $syllabusScheme, semester: $semester, isOnboardingComplete: $isOnboardingComplete, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -294,6 +327,10 @@ class _$UserModelImpl implements _UserModel {
             (identical(other.universityId, universityId) ||
                 other.universityId == universityId) &&
             (identical(other.course, course) || other.course == course) &&
+            (identical(other.courseId, courseId) ||
+                other.courseId == courseId) &&
+            (identical(other.syllabusScheme, syllabusScheme) ||
+                other.syllabusScheme == syllabusScheme) &&
             (identical(other.semester, semester) ||
                 other.semester == semester) &&
             (identical(other.isOnboardingComplete, isOnboardingComplete) ||
@@ -314,6 +351,8 @@ class _$UserModelImpl implements _UserModel {
     photoUrl,
     universityId,
     course,
+    courseId,
+    syllabusScheme,
     semester,
     isOnboardingComplete,
     createdAt,
@@ -342,6 +381,8 @@ abstract class _UserModel implements UserModel {
     final String? photoUrl,
     final String? universityId,
     final String? course,
+    final String? courseId,
+    final String? syllabusScheme,
     final int? semester,
     final bool isOnboardingComplete,
     @TimestampConverter() final DateTime? createdAt,
@@ -363,6 +404,10 @@ abstract class _UserModel implements UserModel {
   String? get universityId;
   @override
   String? get course;
+  @override
+  String? get courseId;
+  @override
+  String? get syllabusScheme;
   @override
   int? get semester;
   @override

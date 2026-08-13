@@ -27,11 +27,18 @@
 - [x] Integrated Onboarding Flow with Firebase User Data
 - [x] Set up Navigation for Post-Auth Landing
 
-## Phase 5: Dynamic Content & PDF Viewer (In Progress)
-- [ ] Create Home Screen Grid (Subject-wise Filtering)
-- [ ] Implement PDF Fetching from Cloud Storage
-- [ ] Integrate High-speed in-app PDF Viewer
-- [ ] Implement Search/Filter for Subjects
+## Phase 5: Dynamic Content & PDF Viewer (Completed)
+- [x] Create Home Screen Grid (Subject-wise Filtering)
+- [x] Implement PDF Fetching from Cloud Storage/CDN
+- [x] Integrate High-speed in-app PDF Viewer
+- [x] Implement Search/Filter for Subjects
+
+## Phase 6: Profile & Refinement (In Progress)
+- [x] Implement User Profile Screen
+- [x] Create Edit Profile Functionality
+- [/] Refine UI/UX with better spacing and typography
+- [ ] Implement Push Notifications for new notes
+- [ ] Add "Favorite" notes feature
 
 ## Blockers / Issues
 - None

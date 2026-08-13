@@ -44,6 +44,8 @@ dependencies:
   google_sign_in: 6.3.0
   flutter_cache_manager: ^3.4.1
   flutter_cached_pdfview: ^0.4.4
+  firebase_app_check: ^0.3.2+8
+  flutter_windowmanager: ^0.2.0
 
 dev_dependencies:
   flutter_test:

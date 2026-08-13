@@ -22,10 +22,14 @@ Inside each feature, we follow a sub-layered structure:
 - `presentation/`: UI screens, widgets, and Riverpod controllers/notifiers.
 
 **Current Features:**
-- `auth`: Google Sign-In, Session Management, and Consent Gate.
+- `auth`: Google Sign-In, Session Management, Welcome flow, and Consent Gate.
 - `onboarding`: University, Course, and Semester selection.
-- `documents`: Subject grid, document fetching, and PDF viewer.
-- `settings`: Privacy center and account management.
+- `home`: Main dashboard with subject grid.
+- `subject`: Detailed view of subject units and notes.
+- `pdf_viewer`: High-speed PDF streaming and caching.
+- `profile`: User information, statistics, and profile editing.
+- `settings`: Privacy center and legal compliance.
+- `shell`: Persistent bottom navigation container.
 
 ---
 

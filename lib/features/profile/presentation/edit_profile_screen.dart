@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/course_utils.dart';
 import '../../../core/widgets/searchable_university_picker.dart';
 import '../../../data/providers/data_providers.dart';
 import '../../../domain/models/university_model.dart';
@@ -58,7 +59,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
     if (userProfile != null && universities != null) {
       _displayNameController.text = userProfile.displayName ?? '';
-      _selectedCourse = userProfile.course;
+      _selectedCourse = userProfile.course?.isNotEmpty == true
+          ? userProfile.course
+          : CourseUtils.getDisplayName(userProfile.courseId);
       _semesterController.text =
           userProfile.semester != null ? userProfile.semester.toString() : '';
 
@@ -126,10 +129,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           : _selectedUniversity!.universityId;
 
       final enteredName = _displayNameController.text.trim();
+      final targetCourseId = CourseUtils.normalizeCourseId(_selectedCourse);
+
       final updatedUser = currentUser.copyWith(
         displayName: enteredName.isNotEmpty ? enteredName : currentUser.displayName,
         universityId: targetUniId,
         course: _selectedCourse,
+        courseId: targetCourseId,
         semester: parsedSemester,
       );
 

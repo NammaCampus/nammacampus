@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
+import 'package:flutter_windowmanager/flutter_windowmanager.dart';
 
 import '../../../core/cache/pdf_cache_manager.dart';
 
-class PdfViewerScreen extends StatelessWidget {
+class PdfViewerScreen extends StatefulWidget {
   final String pdfUrl;
   final String documentTitle;
 
@@ -14,12 +15,29 @@ class PdfViewerScreen extends StatelessWidget {
   });
 
   @override
+  State<PdfViewerScreen> createState() => _PdfViewerScreenState();
+}
+
+class _PdfViewerScreenState extends State<PdfViewerScreen> {
+  @override
+  void initState() {
+    super.initState();
+    FlutterWindowManager.addFlags(FlutterWindowManager.FLAG_SECURE);
+  }
+
+  @override
+  void dispose() {
+    FlutterWindowManager.clearFlags(FlutterWindowManager.FLAG_SECURE);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(documentTitle),
+        title: Text(widget.documentTitle),
       ),
-      body: pdfUrl.isEmpty
+      body: widget.pdfUrl.isEmpty
           ? const Center(
               child: Text(
                 'No valid PDF URL provided.',
@@ -32,7 +50,7 @@ class PdfViewerScreen extends StatelessWidget {
               autoSpacing: true,
               pageFling: true,
             ).cachedFromUrl(
-              pdfUrl,
+              widget.pdfUrl,
               maxNrOfCacheObjects: maxPdfCacheCount,
               placeholder: (double progress) => Center(
                 child: Column(

@@ -14,6 +14,8 @@ _$UserModelImpl _$$UserModelImplFromJson(Map<String, dynamic> json) =>
       photoUrl: json['photoUrl'] as String?,
       universityId: json['universityId'] as String?,
       course: json['course'] as String?,
+      courseId: json['courseId'] as String?,
+      syllabusScheme: json['syllabusScheme'] as String? ?? '2022',
       semester: (json['semester'] as num?)?.toInt(),
       isOnboardingComplete: json['isOnboardingComplete'] as bool? ?? false,
       createdAt: const TimestampConverter().fromJson(
@@ -32,6 +34,8 @@ Map<String, dynamic> _$$UserModelImplToJson(_$UserModelImpl instance) =>
       'photoUrl': instance.photoUrl,
       'universityId': instance.universityId,
       'course': instance.course,
+      'courseId': instance.courseId,
+      'syllabusScheme': instance.syllabusScheme,
       'semester': instance.semester,
       'isOnboardingComplete': instance.isOnboardingComplete,
       'createdAt': const TimestampConverter().toJson(instance.createdAt),

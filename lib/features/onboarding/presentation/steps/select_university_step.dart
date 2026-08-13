@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,18 +11,46 @@ import '../../../../core/theme/app_elevation.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/firestore_seeder.dart';
 import '../../domain/university_model.dart';
 import '../controllers/onboarding_controller.dart';
 
-/// Riverpod FutureProvider to fetch universities directly from Firestore collection 'universities'
+/// Fallback university list when Firestore has not been seeded yet
+const _fallbackUniversities = [
+  UniversityModel(
+    universityId: 'vtu',
+    name: 'Visvesvaraya Technological University',
+    logoUrl: 'https://cdn.nammacampus.com/assets/universities/vtu_logo.png',
+    courses: [
+      'Computer Science & Engineering',
+      'Electronics & Communication Engineering',
+      'Mechanical Engineering',
+      'Civil Engineering',
+      'Information Science & Engineering',
+    ],
+  ),
+];
+
+/// Riverpod FutureProvider to fetch universities from Firestore with fallback
 final universitiesProvider =
     FutureProvider.autoDispose<List<UniversityModel>>((ref) async {
-  final snapshot =
-      await FirebaseFirestore.instance.collection('universities').get();
+  try {
+    final snapshot =
+        await FirebaseFirestore.instance.collection('universities').get();
 
-  return snapshot.docs
-      .map((doc) => UniversityModel.fromFirestore(doc))
-      .toList();
+    final list = snapshot.docs
+        .map((doc) => UniversityModel.fromFirestore(doc))
+        .toList();
+
+    if (list.isNotEmpty) {
+      return list;
+    }
+  } catch (e) {
+    debugPrint('⚠️ Error fetching universities from Firestore: $e');
+  }
+
+  // Fallback so onboarding is never blocked when DB is empty
+  return _fallbackUniversities;
 });
 
 /// Riverpod StateProvider for local search query text
@@ -29,7 +58,7 @@ final universitySearchQueryProvider =
     StateProvider.autoDispose<String>((ref) => '');
 
 /// SelectUniversityStep implementation matching the mockup image and ui_os design system tokens.
-class SelectUniversityStep extends ConsumerWidget {
+class SelectUniversityStep extends ConsumerStatefulWidget {
   final PageController? pageController;
 
   const SelectUniversityStep({
@@ -38,7 +67,82 @@ class SelectUniversityStep extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SelectUniversityStep> createState() =>
+      _SelectUniversityStepState();
+}
+
+class _SelectUniversityStepState extends ConsumerState<SelectUniversityStep> {
+  bool _isSeeding = false;
+
+  Future<void> _handleDevSeed() async {
+    if (_isSeeding) return;
+
+    setState(() {
+      _isSeeding = true;
+    });
+
+    try {
+      await seedFirestoreData();
+      if (!mounted) return;
+
+      ref.read(onboardingControllerProvider.notifier).setUniversityId('vtu');
+      ref.read(onboardingControllerProvider.notifier).setCourseId('Computer Science & Engineering');
+      ref.read(onboardingControllerProvider.notifier).setSemester(4);
+      ref.read(onboardingControllerProvider.notifier).setSyllabusScheme('2022');
+      ref.invalidate(universitiesProvider);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: const [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Database Seeded & VTU Selected!',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.green.shade700,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Seeding Failed: ${e.toString()}',
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSeeding = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final universitiesAsync = ref.watch(universitiesProvider);
     final searchQuery = ref.watch(universitySearchQueryProvider);
     final onboardingState = ref.watch(onboardingControllerProvider);
@@ -64,13 +168,43 @@ class SelectUniversityStep extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: AppSpacing.small),
-                  Text(
-                    'Select Your\nUniversity',
-                    style: AppTypography.screenTitle.copyWith(
-                      color: AppColors.textPrimary,
-                      height: 1.15,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Select Your\nUniversity',
+                        style: AppTypography.screenTitle.copyWith(
+                          color: AppColors.textPrimary,
+                          height: 1.15,
+                        ),
+                      ),
+                      if (kDebugMode)
+                        TextButton.icon(
+                          onPressed: _isSeeding ? null : _handleDevSeed,
+                          icon: _isSeeding
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.flash_on, size: 16, color: Colors.deepOrange),
+                          label: Text(
+                            _isSeeding ? 'Seeding...' : 'Seed DB (Dev)',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.deepOrange,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.deepOrange.withAlpha(25),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.small),
                   Text(
@@ -139,12 +273,29 @@ class SelectUniversityStep extends ConsumerWidget {
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(AppSpacing.medium),
-                        child: Text(
-                          searchQuery.isEmpty
-                              ? 'No universities available.'
-                              : 'No matching institution found for "$searchQuery".',
-                          textAlign: TextAlign.center,
-                          style: AppTypography.supportingText,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              searchQuery.isEmpty
+                                  ? 'No universities available.'
+                                  : 'No matching institution found for "$searchQuery".',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.supportingText,
+                            ),
+                            if (kDebugMode) ...[
+                              const SizedBox(height: 16),
+                              ElevatedButton.icon(
+                                onPressed: _isSeeding ? null : _handleDevSeed,
+                                icon: const Icon(Icons.cloud_upload_outlined),
+                                label: const Text('Seed Firestore Database Now'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.deepOrange,
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
@@ -204,9 +355,9 @@ class SelectUniversityStep extends ConsumerWidget {
                     child: ElevatedButton(
                       onPressed: isContinueEnabled
                           ? () {
-                              if (pageController != null &&
-                                  pageController!.hasClients) {
-                                pageController!.nextPage(
+                              if (widget.pageController != null &&
+                                  widget.pageController!.hasClients) {
+                                widget.pageController!.nextPage(
                                   duration: const Duration(milliseconds: 300),
                                   curve: Curves.easeOut,
                                 );
