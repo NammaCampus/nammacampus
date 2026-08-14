@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,92 +9,185 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/providers/data_providers.dart';
+import '../../profile/presentation/widgets/dpdp_phone_modal.dart';
+import '../../subject/presentation/widgets/document_card.dart';
 import '../providers/dynamic_subjects_provider.dart';
+import '../providers/filtered_resources_provider.dart';
+import '../providers/search_filter_provider.dart';
+import 'widgets/search_and_filter_bar.dart';
 import 'widgets/subject_rectangular_card.dart';
 
-/// Dynamic HomeScreen connected to real-time Firestore academic & subjects providers.
-class HomeScreen extends ConsumerWidget {
+/// Dynamic HomeScreen with binary UI state: Default (Your Subjects) vs Active Search (Filtered Resources).
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with AutomaticKeepAliveClientMixin {
+  bool _hasCheckedPhone = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  void _checkAndPromptPhoneModal() {
+    if (_hasCheckedPhone) return;
+
+    final user = ref.read(userProfileStreamProvider).valueOrNull;
+    if (user != null) {
+      _hasCheckedPhone = true;
+      final phone = user.phone ?? user.phoneNumber;
+      if (phone == null || phone.trim().isEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            showDialog(
+              context: context,
+              barrierDismissible: true,
+              builder: (dialogContext) => const DpdpPhoneModal(),
+            );
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+
+    ref.listen(userProfileStreamProvider, (previous, next) {
+      if (!_hasCheckedPhone && next.hasValue && next.value != null) {
+        _checkAndPromptPhoneModal();
+      }
+    });
+
     final userProfileAsync = ref.watch(userProfileStreamProvider);
     final subjectsAsync = ref.watch(dynamicSubjectsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(
-            left: AppSpacing.screenHorizontal,
-            right: AppSpacing.screenHorizontal,
-            top: AppSpacing.screenTop,
-            bottom: AppSpacing.large,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Header Section (Greeting, Academic Info, Notification Bell, Avatar)
-              userProfileAsync.when(
-                loading: () => const LoadingState(itemCount: 1, itemHeight: 50),
-                error: (error, stack) => _buildHeader(
-                  context: context,
-                  displayName: 'Student',
-                  academicInfo: 'NammaCampus',
-                  photoUrl: null,
-                ),
-                data: (profile) {
-                  final name = profile?.displayName ??
-                      (profile?.email.contains('@') == true
-                          ? profile?.email.split('@').first
-                          : 'Student') ??
-                      'Student';
-                  final uni = profile?.universityId ?? '';
-                  final course = profile?.course ?? '';
-                  final sem = profile?.semester != null && profile!.semester! > 0
-                      ? '${profile.semester}th Semester'
-                      : '';
-                  final academicInfo = [uni, course, sem]
-                      .where((s) => s.trim().isNotEmpty)
-                      .join(' • ');
-
-                  return _buildHeader(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(
+              left: AppSpacing.screenHorizontal,
+              right: AppSpacing.screenHorizontal,
+              top: AppSpacing.screenTop,
+              bottom: AppSpacing.large,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. Header Section (Greeting, Academic Info, Avatar)
+                userProfileAsync.when(
+                  loading: () => const LoadingState(itemCount: 1, itemHeight: 50),
+                  error: (error, stack) => _buildHeader(
                     context: context,
-                    displayName: name,
-                    academicInfo: academicInfo.isNotEmpty
-                        ? academicInfo
-                        : 'Academic Profile',
-                    photoUrl: profile?.photoUrl,
-                  );
-                },
-              ),
+                    displayName: 'Student',
+                    academicInfo: 'NammaCampus',
+                    photoUrl: null,
+                  ),
+                  data: (profile) {
+                    final name = profile?.displayName ??
+                        (profile?.email.contains('@') == true
+                            ? profile?.email.split('@').first
+                            : 'Student') ??
+                        'Student';
+                    final uni = profile?.universityId ?? '';
+                    final course = profile?.course ?? '';
+                    final sem = profile?.semester != null && profile!.semester! > 0
+                        ? '${profile.semester}th Semester'
+                        : '';
+                    final academicInfo = [uni, course, sem]
+                        .where((s) => s.trim().isNotEmpty)
+                        .join(' • ');
 
-              const SizedBox(height: AppSpacing.defaultSpacing),
+                    return _buildHeader(
+                      context: context,
+                      displayName: name,
+                      academicInfo: academicInfo.isNotEmpty
+                          ? academicInfo
+                          : 'Academic Profile',
+                      photoUrl: profile?.photoUrl,
+                    );
+                  },
+                ),
 
-              // 2. Search Bar Section
-              _buildSearchBar(),
+                const SizedBox(height: AppSpacing.defaultSpacing),
 
-              const SizedBox(height: AppSpacing.large),
+                // 2. Search Bar with Action Button
+                const SearchAndFilterBar(),
 
-              // 3. Your Subjects Section (Extracted dynamically via dynamicSubjectsProvider)
-              _buildYourSubjectsHeader(),
+                const SizedBox(height: AppSpacing.large),
 
-              const SizedBox(height: AppSpacing.defaultSpacing),
+                // 3. Conditional Search State Area (Binary UI State)
+                Consumer(
+                  builder: (context, ref, child) {
+                    final searchQuery = ref.watch(searchQueryProvider);
+                    final isSearching = searchQuery.trim().isNotEmpty;
 
-              subjectsAsync.when(
-                loading: () => _buildSubjectsShimmer(),
-                error: (error, stack) => _buildEmptySubjectsMessage(),
-                data: (subjects) => _buildSubjectsList(subjects, context),
-              ),
-            ],
+                    if (!isSearching) {
+                      // Default State (Query is empty): Return ONLY 'Your Subjects' header and its horizontal list.
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildYourSubjectsHeader(context),
+                          const SizedBox(height: AppSpacing.defaultSpacing),
+                          subjectsAsync.when(
+                            loading: () => _buildSubjectsShimmer(),
+                            error: (error, stack) => _buildEmptySubjectsMessage(),
+                            data: (subjects) =>
+                                _buildSubjectsList(subjects, context),
+                          ),
+                        ],
+                      );
+                    }
+
+                    // Active Search State (Query is NOT empty): Hide 'Your Subjects' section entirely. Replace with ListView of filteredResources.
+                    final filteredResources = ref.watch(filteredResourcesProvider);
+
+                    if (filteredResources.isEmpty) {
+                      return _buildEmptySearchMessage(searchQuery);
+                    }
+
+                    return ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: filteredResources.length,
+                      itemBuilder: (context, index) {
+                        final resource = filteredResources[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.defaultSpacing,
+                          ),
+                          child: DocumentCard(
+                            resource: resource,
+                            onTap: () {
+                              ref.read(searchQueryProvider.notifier).state = '';
+                              context.push(
+                                '/pdf-viewer?url=${Uri.encodeComponent(resource.fileUrl)}&title=${Uri.encodeComponent(resource.title)}',
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// Header Section with Greeting, Academic Subtitle, Notification Bell, and Avatar
+  /// Header Section with Greeting, Academic Subtitle, and Avatar
   Widget _buildHeader({
     required BuildContext context,
     required String displayName,
@@ -134,44 +228,6 @@ class HomeScreen extends ConsumerWidget {
 
         const SizedBox(width: AppSpacing.small),
 
-        // Notification Bell Icon with Red Dot Indicator
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.border.withAlpha(120),
-                  width: 1,
-                ),
-              ),
-              child: const Icon(
-                Icons.notifications_outlined,
-                color: AppColors.textPrimary,
-                size: 22,
-              ),
-            ),
-            Positioned(
-              top: 4,
-              right: 4,
-              child: Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEB5757),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(width: AppSpacing.small),
-
         // User Avatar Circle (Tapping switches bottom nav shell to Profile tab)
         Material(
           color: Colors.transparent,
@@ -194,11 +250,16 @@ class HomeScreen extends ConsumerWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(21),
                 child: photoUrl != null && photoUrl.startsWith('http')
-                    ? Image.network(
-                        photoUrl,
+                    ? CachedNetworkImage(
+                        imageUrl: photoUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(Icons.person, color: AppColors.primary),
+                        placeholder: (context, url) =>
+                            Container(color: Colors.grey[200]),
+                        errorWidget: (context, url, error) => const Icon(
+                          Icons.broken_image,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
                       )
                     : const Icon(Icons.person, color: AppColors.primary, size: 24),
               ),
@@ -209,85 +270,8 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// Search Bar with Trailing Blue Filter Button
-  Widget _buildSearchBar() {
-    return Row(
-      children: [
-        // Search Input Field
-        Expanded(
-          child: Container(
-            height: 52,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.defaultSpacing,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.input),
-              border: Border.all(
-                color: AppColors.border.withAlpha(150),
-                width: 1.0,
-              ),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.search_rounded,
-                  color: AppColors.textSecondary,
-                  size: 22,
-                ),
-                const SizedBox(width: AppSpacing.small),
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Search notes, subjects, units...',
-                      hintStyle: AppTypography.supportingText.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        const SizedBox(width: AppSpacing.defaultSpacing),
-
-        // Blue Filter Button
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(AppRadius.input),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withAlpha(60),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.tune_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   /// Section Header: "Your Subjects" & "View All"
-  Widget _buildYourSubjectsHeader() {
+  Widget _buildYourSubjectsHeader(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -299,12 +283,17 @@ class HomeScreen extends ConsumerWidget {
             color: AppColors.textPrimary,
           ),
         ),
-        Text(
-          'View All',
-          style: AppTypography.button.copyWith(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primary,
+        GestureDetector(
+          onTap: () {
+            context.push('/all-subjects');
+          },
+          child: Text(
+            'View All',
+            style: AppTypography.button.copyWith(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
+            ),
           ),
         ),
       ],
@@ -436,6 +425,39 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.small),
           Text(
             'No subjects uploaded for this semester yet.',
+            textAlign: TextAlign.center,
+            style: AppTypography.supportingText.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Clean Empty State when search returns no matching resources
+  Widget _buildEmptySearchMessage(String query) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.large),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(
+          color: AppColors.border.withAlpha(120),
+          width: 1.0,
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.search_off_rounded,
+            color: AppColors.textSecondary.withAlpha(150),
+            size: 36,
+          ),
+          const SizedBox(height: AppSpacing.small),
+          Text(
+            'No study materials match "$query"',
             textAlign: TextAlign.center,
             style: AppTypography.supportingText.copyWith(
               color: AppColors.textSecondary,

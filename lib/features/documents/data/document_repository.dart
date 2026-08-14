@@ -1,11 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../domain/document_model.dart';
-
-part 'document_repository.g.dart';
 
 class DocumentRepository {
   final FirebaseFirestore _firestore;
@@ -42,8 +39,18 @@ class DocumentRepository {
         final data = Map<String, dynamic>.from(rawData);
 
         final docId = doc.id;
-        final docUniId = (data['universityId'] ?? data['university_id'] ?? data['university'] ?? '')?.toString() ?? '';
-        final docCourseId = (data['courseId'] ?? data['course_id'] ?? data['course'] ?? '')?.toString() ?? '';
+        final docUniId = (data['universityId'] ??
+                data['university_id'] ??
+                data['university'] ??
+                '')
+            ?.toString() ??
+            '';
+        final docCourseId = (data['courseId'] ??
+                data['course_id'] ??
+                data['course'] ??
+                '')
+            ?.toString() ??
+            '';
 
         int docSem = 0;
         final rawSem = data['semester'] ?? data['sem'];
@@ -56,13 +63,40 @@ class DocumentRepository {
         }
 
         // If fallback query was used, filter in memory
-        if (universityId.isNotEmpty && docUniId.isNotEmpty && docUniId != universityId) continue;
-        if (courseId.isNotEmpty && docCourseId.isNotEmpty && docCourseId != courseId) continue;
-        if (semester != 0 && docSem != 0 && docSem != semester) continue;
+        if (universityId.isNotEmpty &&
+            docUniId.isNotEmpty &&
+            docUniId != universityId) {
+          continue;
+        }
+        if (courseId.isNotEmpty &&
+            docCourseId.isNotEmpty &&
+            docCourseId != courseId) {
+          continue;
+        }
+        if (semester != 0 && docSem != 0 && docSem != semester) {
+          continue;
+        }
 
-        final subject = (data['subject'] ?? data['subjectName'] ?? data['subject_name'] ?? '')?.toString() ?? '';
-        final title = (data['title'] ?? data['name'] ?? data['documentTitle'] ?? '')?.toString() ?? '';
-        final pdfUrl = (data['pdfUrl'] ?? data['pdf_url'] ?? data['url'] ?? data['fileUrl'] ?? data['link'] ?? '')?.toString() ?? '';
+        final subject = (data['subject'] ??
+                data['subjectName'] ??
+                data['subject_name'] ??
+                '')
+            ?.toString() ??
+            '';
+        final title = (data['title'] ??
+                data['name'] ??
+                data['documentTitle'] ??
+                '')
+            ?.toString() ??
+            '';
+        final pdfUrl = (data['pdfUrl'] ??
+                data['pdf_url'] ??
+                data['url'] ??
+                data['fileUrl'] ??
+                data['link'] ??
+                '')
+            ?.toString() ??
+            '';
 
         final sanitizedMap = <String, dynamic>{
           'docId': docId,
@@ -84,27 +118,30 @@ class DocumentRepository {
   }
 }
 
-@riverpod
-DocumentRepository documentRepository(Ref ref) {
+final documentRepositoryProvider = Provider<DocumentRepository>((ref) {
   return DocumentRepository();
-}
+});
 
-@riverpod
-Future<List<DocumentModel>> universityDocuments(Ref ref) async {
+final universityDocumentsProvider =
+    FutureProvider<List<DocumentModel>>((ref) async {
   final profileAsync = ref.watch(currentUserProfileProvider);
   final userProfile = profileAsync.valueOrNull;
 
+  final uniId = userProfile?.universityId ?? '';
+  final cId = userProfile?.courseId ?? '';
+  final sem = userProfile?.semester ?? 0;
+
   if (userProfile == null ||
-      userProfile.universityId.trim().isEmpty ||
-      userProfile.courseId.trim().isEmpty ||
-      userProfile.semester == 0) {
+      uniId.trim().isEmpty ||
+      cId.trim().isEmpty ||
+      sem == 0) {
     return [];
   }
 
   final repository = ref.watch(documentRepositoryProvider);
   return repository.getFilteredDocuments(
-    universityId: userProfile.universityId,
-    courseId: userProfile.courseId,
-    semester: userProfile.semester,
+    universityId: uniId,
+    courseId: cId,
+    semester: sem,
   );
-}
+});

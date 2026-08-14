@@ -116,8 +116,10 @@ class _ProfileCreationLoadingStepState
                                 child: CircularProgressIndicator(
                                   value: value,
                                   strokeWidth: 8.0,
-                                  backgroundColor: AppColors.primaryLight,
-                                  color: AppColors.primary,
+                                  backgroundColor: const Color(0xFFE2E8F0),
+                                  valueColor: const AlwaysStoppedAnimation<Color>(
+                                    Color(0xFF4C6EF5),
+                                  ),
                                   strokeCap: StrokeCap.round,
                                 ),
                               ),

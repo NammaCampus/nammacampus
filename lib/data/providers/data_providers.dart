@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/models/resource_model.dart';
 import '../../domain/models/university_model.dart';
@@ -10,31 +9,24 @@ import '../repositories/resource_repository.dart';
 import '../repositories/university_repository.dart';
 import '../repositories/user_repository.dart';
 
-part 'data_providers.g.dart';
-
-@riverpod
-UserRepository userRepository(Ref ref) {
+final userRepositoryProvider = Provider<UserRepository>((ref) {
   return UserRepository(FirebaseFirestore.instance);
-}
+});
 
-@riverpod
-ResourceRepository resourceRepository(Ref ref) {
+final resourceRepositoryProvider = Provider<ResourceRepository>((ref) {
   return ResourceRepository(FirebaseFirestore.instance);
-}
+});
 
-@riverpod
-UniversityRepository universityRepository(Ref ref) {
+final universityRepositoryProvider = Provider<UniversityRepository>((ref) {
   return UniversityRepository(FirebaseFirestore.instance);
-}
+});
 
-@riverpod
-Future<List<UniversityModel>> universities(Ref ref) async {
+final universitiesProvider = FutureProvider<List<UniversityModel>>((ref) async {
   final repo = ref.watch(universityRepositoryProvider);
   return repo.getUniversities();
-}
+});
 
-@riverpod
-Stream<UserModel?> userProfileStream(Ref ref) {
+final userProfileStreamProvider = StreamProvider<UserModel?>((ref) {
   final userRepo = ref.watch(userRepositoryProvider);
   return FirebaseAuth.instance.authStateChanges().asyncExpand((user) {
     if (user == null) {
@@ -42,10 +34,10 @@ Stream<UserModel?> userProfileStream(Ref ref) {
     }
     return userRepo.watchUserProfile(user.uid);
   });
-}
+});
 
-@riverpod
-Future<List<ResourceModel>> personalizedResources(Ref ref) async {
+final personalizedResourcesProvider =
+    FutureProvider<List<ResourceModel>>((ref) async {
   final userProfileAsync = ref.watch(userProfileStreamProvider);
   final userProfile = userProfileAsync.valueOrNull;
 
@@ -67,4 +59,4 @@ Future<List<ResourceModel>> personalizedResources(Ref ref) async {
     course: course,
     semester: semester,
   );
-}
+});

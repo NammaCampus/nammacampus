@@ -1,42 +1,52 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
-
-import '../../core/utils/timestamp_converter.dart';
 import 'resource_category.dart';
 
-part 'resource_model.freezed.dart';
-part 'resource_model.g.dart';
+class ResourceModel {
+  final String id;
+  final String title;
+  final String subjectName;
+  final String subjectCode;
+  final ResourceCategory category;
+  final int? unit;
+  final String fileUrl;
+  final int sizeInBytes;
+  final DateTime uploadedAt;
 
-@freezed
-class ResourceModel with _$ResourceModel {
-  const ResourceModel._();
+  const ResourceModel({
+    required this.id,
+    required this.title,
+    required this.subjectName,
+    required this.subjectCode,
+    required this.category,
+    this.unit,
+    required this.fileUrl,
+    required this.sizeInBytes,
+    required this.uploadedAt,
+  });
 
-  const factory ResourceModel({
-    required String id,
-    required String title,
-    required String subjectName,
-    required String subjectCode,
-    required ResourceCategory category,
-    int? unit,
-    required String fileUrl,
-    required int sizeInBytes,
-    @TimestampConverter() required DateTime uploadedAt,
-  }) = _ResourceModel;
-
-  /// Helper getters for backwards compatibility across existing UI components
   String get cdnUrl => fileUrl;
   String get fileType => category.name;
   DateTime get createdAt => uploadedAt;
 
-  factory ResourceModel.fromJson(Map<String, dynamic> json) =>
-      _$ResourceModelFromJson(json);
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'subjectName': subjectName,
+      'subjectCode': subjectCode,
+      'category': category.name,
+      'unit': unit,
+      'fileUrl': fileUrl,
+      'sizeInBytes': sizeInBytes,
+      'uploadedAt': Timestamp.fromDate(uploadedAt),
+    };
+  }
 
-  factory ResourceModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-
-    final categoryStr =
-        (data['category'] as String?) ?? (data['fileType'] as String?) ?? 'note';
-    final rawUploadedAt = data['uploadedAt'] ?? data['createdAt'];
+  factory ResourceModel.fromJson(Map<String, dynamic> json) {
+    final categoryStr = (json['category'] as String?) ??
+        (json['fileType'] as String?) ??
+        'note';
+    final rawUploadedAt = json['uploadedAt'] ?? json['createdAt'];
     DateTime uploadedAtDate;
     if (rawUploadedAt is Timestamp) {
       uploadedAtDate = rawUploadedAt.toDate();
@@ -47,16 +57,23 @@ class ResourceModel with _$ResourceModel {
     }
 
     return ResourceModel(
-      id: doc.id,
-      title: (data['title'] as String?) ?? '',
-      subjectName: (data['subjectName'] as String?) ?? '',
-      subjectCode: (data['subjectCode'] as String?) ?? '',
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      subjectName: json['subjectName']?.toString() ?? '',
+      subjectCode: json['subjectCode']?.toString() ?? '',
       category: ResourceCategoryExtension.fromString(categoryStr),
-      unit: (data['unit'] as num?)?.toInt(),
+      unit: (json['unit'] as num?)?.toInt(),
       fileUrl:
-          (data['fileUrl'] as String?) ?? (data['cdnUrl'] as String?) ?? '',
-      sizeInBytes: (data['sizeInBytes'] as num?)?.toInt() ?? 0,
+          (json['fileUrl'] as String?) ?? (json['cdnUrl'] as String?) ?? '',
+      sizeInBytes: (json['sizeInBytes'] as num?)?.toInt() ?? 0,
       uploadedAt: uploadedAtDate,
     );
+  }
+
+  factory ResourceModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final map = Map<String, dynamic>.from(data);
+    map['id'] = doc.id;
+    return ResourceModel.fromJson(map);
   }
 }

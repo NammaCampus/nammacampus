@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/firestore_seeder.dart';
 import '../providers/user_profile_provider.dart';
+import 'widgets/dpdp_phone_modal.dart';
 
 /// ProfileScreen displaying user avatar, name, email, academic info card, and action buttons.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -20,8 +22,12 @@ class ProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+class _ProfileScreenState extends ConsumerState<ProfileScreen>
+    with AutomaticKeepAliveClientMixin {
   bool _isSeeding = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   Future<void> _handleSeedFirestore() async {
     if (_isSeeding) return;
@@ -31,24 +37,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     });
 
     try {
-      await seedFirestoreData();
+      await migrateUserSchemaForDpdp();
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
             children: const [
-              Icon(Icons.check_circle, color: Colors.white),
-              SizedBox(width: 8),
+              Icon(Icons.check_circle_outline, color: Colors.white),
+              SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  'Database Seeded Successfully!',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                ),
+                child: Text('DPDP Migration executed successfully!'),
               ),
             ],
           ),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 4),
         ),
@@ -61,18 +64,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           content: Row(
             children: [
               const Icon(Icons.error_outline, color: Colors.white),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  'Seeding Failed: ${e.toString()}',
-                  style: const TextStyle(color: Colors.white),
-                ),
+                child: Text('Migration Failed: $e'),
               ),
             ],
           ),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 5),
+          duration: const Duration(seconds: 4),
         ),
       );
     } finally {
@@ -86,6 +86,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final userAsync = ref.watch(userProfileStreamProvider);
 
     return Scaffold(
@@ -93,8 +94,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0.5,
+        scrolledUnderElevation: 1,
         title: Text(
-          'Profile',
+          'Academic Profile',
           style: AppTypography.screenTitle.copyWith(
             fontSize: 20,
             color: AppColors.textPrimary,
@@ -121,6 +123,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 'Student';
             final email = profile?.email ?? 'No email available';
             final photoUrl = profile?.photoUrl;
+            final phone = (profile?.phone?.trim().isNotEmpty == true)
+                ? profile!.phone!.trim()
+                : ((profile?.phoneNumber?.trim().isNotEmpty == true)
+                    ? profile!.phoneNumber!.trim()
+                    : null);
             final university = (profile?.universityId?.trim().isNotEmpty == true)
                 ? profile!.universityId!
                 : 'Not set';
@@ -162,12 +169,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(44),
                           child: photoUrl != null && photoUrl.startsWith('http')
-                              ? Image.network(
-                                  photoUrl,
+                              ? CachedNetworkImage(
+                                  imageUrl: photoUrl,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
+                                  placeholder: (context, url) =>
+                                      Container(color: Colors.grey[200]),
+                                  errorWidget: (context, url, error) =>
                                       const Icon(
-                                    Icons.person,
+                                    Icons.broken_image,
                                     color: AppColors.primary,
                                     size: 44,
                                   ),
@@ -195,6 +204,73 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           color: AppColors.textSecondary,
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      if (phone != null && phone.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.chip),
+                            border: Border.all(color: AppColors.border.withAlpha(120)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.phone_iphone_rounded,
+                                size: 14,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                '+91 $phone',
+                                style: AppTypography.supportingText.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        InkWell(
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: true,
+                              builder: (dialogContext) => const DpdpPhoneModal(),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(AppRadius.chip),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(AppRadius.chip),
+                              border: Border.all(color: AppColors.primary.withAlpha(60)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.add_circle_outline_rounded,
+                                  size: 14,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'Add Mobile Number',
+                                  style: AppTypography.supportingText.copyWith(
+                                    fontSize: 12,
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -277,7 +353,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ),
 
-                // DEV ONLY - Firestore Database Seeder Button (kDebugMode only)
+                // DEV ONLY - Firestore User Schema Migration Button (kDebugMode only)
                 if (kDebugMode) ...[
                   const SizedBox(height: AppSpacing.defaultSpacing),
                   SizedBox(
@@ -294,11 +370,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.cloud_upload_outlined, color: Colors.white),
+                          : const Icon(Icons.security_update_good_outlined, color: Colors.white),
                       label: Text(
                         _isSeeding
-                            ? 'SEEDING FIRESTORE...'
-                            : 'SEED FIRESTORE DATA (DEV ONLY)',
+                            ? 'MIGRATING USER SCHEMA...'
+                            : 'MIGRATE USER SCHEMA (DPDP DEV)',
                         style: AppTypography.button.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -352,6 +428,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTypography.supportingText.copyWith(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -360,6 +438,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 2),
               Text(
                 value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: AppTypography.cardTitle.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

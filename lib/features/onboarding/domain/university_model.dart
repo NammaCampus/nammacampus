@@ -1,36 +1,58 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'university_model.freezed.dart';
-part 'university_model.g.dart';
+class UniversityModel {
+  final String universityId;
+  final String name;
+  final String logoUrl;
+  final List<String> courses;
 
-@freezed
-class UniversityModel with _$UniversityModel {
-  const factory UniversityModel({
-    @Default('') String universityId,
-    @Default('') String name,
-    @Default('') String logoUrl,
-    @Default([]) List<String> courses,
-  }) = _UniversityModel;
-
-  const UniversityModel._();
+  const UniversityModel({
+    this.universityId = '',
+    this.name = '',
+    this.logoUrl = '',
+    this.courses = const [],
+  });
 
   String get id => universityId;
 
-  factory UniversityModel.fromJson(Map<String, dynamic> json) =>
-      _$UniversityModelFromJson(json);
+  Map<String, dynamic> toJson() {
+    return {
+      'universityId': universityId,
+      'name': name,
+      'logoUrl': logoUrl,
+      'courses': courses,
+    };
+  }
 
-  factory UniversityModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+  factory UniversityModel.fromJson(Map<String, dynamic> json) {
+    return UniversityModel(
+      universityId:
+          json['universityId']?.toString() ?? json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      logoUrl:
+          json['logoUrl']?.toString() ?? json['logo_url']?.toString() ?? '',
+      courses: (json['courses'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+    );
+  }
+
+  factory UniversityModel.fromFirestore(
+      DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? {};
-    final docId = doc.id;
     final rawId = data['universityId']?.toString() ?? data['id']?.toString();
-    final finalId = (rawId != null && rawId.isNotEmpty) ? rawId : docId;
+    final finalId = (rawId != null && rawId.isNotEmpty) ? rawId : doc.id;
 
     return UniversityModel(
       universityId: finalId,
       name: data['name']?.toString() ?? '',
-      logoUrl: data['logoUrl']?.toString() ?? data['logo_url']?.toString() ?? '',
-      courses: (data['courses'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      logoUrl:
+          data['logoUrl']?.toString() ?? data['logo_url']?.toString() ?? '',
+      courses: (data['courses'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 }

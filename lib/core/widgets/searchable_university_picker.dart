@@ -258,6 +258,8 @@ class SearchableUniversityPicker extends ConsumerWidget {
                         dense: true,
                         title: Text(
                           option.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.body.copyWith(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,

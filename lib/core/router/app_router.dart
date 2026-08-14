@@ -8,6 +8,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/phone_verification_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/home/presentation/all_subjects_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/pdf_viewer/presentation/pdf_viewer_screen.dart';
@@ -64,7 +65,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // 3. User IS logged in: evaluate user profile and universityId
       final profile = profileAsync.valueOrNull;
       final hasUniversity =
-          profile != null && profile.universityId.trim().isNotEmpty;
+          profile != null && (profile.universityId?.trim().isNotEmpty ?? false);
 
       // If profile is loading but user is already on /onboarding, stay on /onboarding
       if (profileAsync.isLoading && profile == null) {
@@ -146,6 +147,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
+      GoRoute(
+        path: '/all-subjects',
+        builder: (BuildContext context, GoRouterState state) =>
+            const AllSubjectsScreen(),
+      ),
       GoRoute(
         path: '/edit-profile',
         builder: (BuildContext context, GoRouterState state) =>

@@ -1,11 +1,12 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/components/app_search_bar.dart';
 import '../../../../core/components/error_state.dart';
-import '../../../../core/components/loading_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_elevation.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -35,6 +36,11 @@ const _fallbackUniversities = [
 final universitiesProvider =
     FutureProvider.autoDispose<List<UniversityModel>>((ref) async {
   try {
+    final connectivity = await Connectivity().checkConnectivity();
+    if (connectivity.contains(ConnectivityResult.none) || connectivity.isEmpty) {
+      return _fallbackUniversities;
+    }
+
     final snapshot =
         await FirebaseFirestore.instance.collection('universities').get();
 
@@ -230,19 +236,18 @@ class _SelectUniversityStepState extends ConsumerState<SelectUniversityStep> {
             // Main Content Area (Async handling using LoadingState & ErrorState)
             universitiesAsync.when(
               loading: () => const Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenHorizontal,
-                  ),
-                  child: LoadingState(itemCount: 4, itemHeight: 68),
+                child: Center(
+                  child: CircularProgressIndicator(),
                 ),
               ),
               error: (error, stack) => Expanded(
-                child: ErrorState(
-                  title: 'Failed to Load Universities',
-                  description:
-                      'Unable to connect to the server. Please try again.',
-                  onRetry: () => ref.refresh(universitiesProvider),
+                child: Center(
+                  child: ErrorState(
+                    title: 'Failed to Load Universities',
+                    description:
+                        'Unable to connect to the server. Please try again.',
+                    onRetry: () => ref.refresh(universitiesProvider),
+                  ),
                 ),
               ),
               data: (universities) {
@@ -345,49 +350,40 @@ class _SelectUniversityStepState extends ConsumerState<SelectUniversityStep> {
                 left: AppSpacing.screenHorizontal,
                 right: AppSpacing.screenHorizontal,
                 top: AppSpacing.defaultSpacing,
-                bottom: AppSpacing.screenBottom,
+                bottom: 40.0,
               ),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: isContinueEnabled
-                          ? () {
-                              if (widget.pageController != null &&
-                                  widget.pageController!.hasClients) {
-                                widget.pageController!.nextPage(
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeOut,
-                                );
-                              }
-                            }
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        elevation: isContinueEnabled ? 2 : 0,
-                        backgroundColor: AppColors.primary,
-                        disabledBackgroundColor: AppColors.disabled,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: AppRadius.pillRadius,
-                        ),
-                      ),
-                      child: Text(
-                        'Continue',
-                        style: AppTypography.button.copyWith(
-                          color: isContinueEnabled
-                              ? AppColors.surface
-                              : AppColors.textDisabled,
-                        ),
-                      ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: isContinueEnabled
+                      ? () {
+                          if (widget.pageController != null &&
+                              widget.pageController!.hasClients) {
+                            widget.pageController!.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            );
+                          }
+                        }
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    elevation: isContinueEnabled ? 2 : 0,
+                    backgroundColor: AppColors.primary,
+                    disabledBackgroundColor: AppColors.disabled,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.pillRadius,
                     ),
                   ),
-
-                  const SizedBox(height: AppSpacing.defaultSpacing),
-
-                  // Step Indicator Dots (Step 1 of 3)
-                  const _StepIndicatorDots(currentStep: 0, totalSteps: 3),
-                ],
+                  child: Text(
+                    'Continue',
+                    style: AppTypography.button.copyWith(
+                      color: isContinueEnabled
+                          ? AppColors.surface
+                          : AppColors.textDisabled,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -473,12 +469,13 @@ class _UniversityTile extends StatelessWidget {
     if (logo.isNotEmpty && logo.startsWith('http')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.small),
-        child: Image.network(
-          logo,
+        child: CachedNetworkImage(
+          imageUrl: logo,
           width: 40,
           height: 40,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => _buildFallbackAvatar(),
+          placeholder: (context, url) => Container(color: Colors.grey[200]),
+          errorWidget: (context, url, error) => _buildFallbackAvatar(),
         ),
       );
     }
@@ -504,39 +501,6 @@ class _UniversityTile extends StatelessWidget {
           size: 20,
         ),
       ),
-    );
-  }
-}
-
-/// Step Indicator Dots Widget
-class _StepIndicatorDots extends StatelessWidget {
-  final int currentStep;
-  final int totalSteps;
-
-  const _StepIndicatorDots({
-    required this.currentStep,
-    required this.totalSteps,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(totalSteps, (index) {
-        final bool isCurrent = index == currentStep;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 4.0),
-          width: isCurrent ? 8.0 : 6.0,
-          height: isCurrent ? 8.0 : 6.0,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isCurrent
-                ? AppColors.primary
-                : AppColors.border,
-          ),
-        );
-      }),
     );
   }
 }

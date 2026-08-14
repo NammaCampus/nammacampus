@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -120,7 +121,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       decoration: const BoxDecoration(
         color: Color(0xFFCBD5E1),
         image: DecorationImage(
-          image: NetworkImage(
+          image: CachedNetworkImageProvider(
             'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80',
           ),
           fit: BoxFit.cover,
@@ -300,7 +301,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               style: ElevatedButton.styleFrom(
                 elevation: _canProceed ? 2 : 0,
                 backgroundColor: AppColors.primary,
-                disabledBackgroundColor: AppColors.disabled,
+                disabledBackgroundColor: _isLoading ? AppColors.primary : AppColors.disabled,
                 shape: const RoundedRectangleBorder(
                   borderRadius: AppRadius.pillRadius,
                 ),
@@ -309,13 +310,27 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 ),
               ),
               child: _isLoading
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: AppColors.surface,
-                      ),
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                            backgroundColor: Colors.white.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Signing in with Google...',
+                          style: AppTypography.button.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     )
                   : Row(
                       children: [

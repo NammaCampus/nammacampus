@@ -189,55 +189,46 @@ class SelectCourseStep extends ConsumerWidget {
               ),
             ),
 
-            // Pinned Bottom Action Button & Step Indicator inside SafeArea
+            // Pinned Bottom Action Button inside SafeArea
             Padding(
               padding: const EdgeInsets.only(
                 left: AppSpacing.screenHorizontal,
                 right: AppSpacing.screenHorizontal,
                 top: AppSpacing.defaultSpacing,
-                bottom: AppSpacing.screenBottom,
+                bottom: 40.0,
               ),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: isContinueEnabled
-                          ? () {
-                              if (pageController != null &&
-                                  pageController!.hasClients) {
-                                pageController!.nextPage(
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeOut,
-                                );
-                              }
-                            }
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        elevation: isContinueEnabled ? 2 : 0,
-                        backgroundColor: AppColors.primary,
-                        disabledBackgroundColor: AppColors.disabled,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: AppRadius.pillRadius,
-                        ),
-                      ),
-                      child: Text(
-                        'Continue',
-                        style: AppTypography.button.copyWith(
-                          color: isContinueEnabled
-                              ? AppColors.surface
-                              : AppColors.textDisabled,
-                        ),
-                      ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: isContinueEnabled
+                      ? () {
+                          if (pageController != null &&
+                              pageController!.hasClients) {
+                            pageController!.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            );
+                          }
+                        }
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    elevation: isContinueEnabled ? 2 : 0,
+                    backgroundColor: AppColors.primary,
+                    disabledBackgroundColor: AppColors.disabled,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.pillRadius,
                     ),
                   ),
-
-                  const SizedBox(height: AppSpacing.defaultSpacing),
-
-                  // Step Indicator Dots (Step 2 of 4)
-                  const _StepIndicatorDots(currentStep: 1, totalSteps: 4),
-                ],
+                  child: Text(
+                    'Continue',
+                    style: AppTypography.button.copyWith(
+                      color: isContinueEnabled
+                          ? AppColors.surface
+                          : AppColors.textDisabled,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -336,39 +327,6 @@ class _CourseTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Step Indicator Dots Widget
-class _StepIndicatorDots extends StatelessWidget {
-  final int currentStep;
-  final int totalSteps;
-
-  const _StepIndicatorDots({
-    required this.currentStep,
-    required this.totalSteps,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(totalSteps, (index) {
-        final bool isCurrent = index == currentStep;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 4.0),
-          width: isCurrent ? 8.0 : 6.0,
-          height: isCurrent ? 8.0 : 6.0,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isCurrent
-                ? AppColors.primary
-                : AppColors.border,
-          ),
-        );
-      }),
     );
   }
 }

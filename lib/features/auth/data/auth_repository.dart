@@ -3,13 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import '../../../core/cache/pdf_cache_manager.dart';
 import '../../../core/utils/course_utils.dart';
 import '../domain/user_model.dart';
-
-part 'auth_repository.g.dart';
 
 class AuthRepository {
   final FirebaseAuth _firebaseAuth;
@@ -104,7 +100,7 @@ class AuthRepository {
         phoneNumber: phoneNumber,
       );
     } catch (_) {
-      return UserModel(uid: uid);
+      return UserModel(uid: uid, email: '');
     }
   }
 
@@ -237,23 +233,20 @@ class AuthRepository {
   }
 }
 
-@riverpod
-AuthRepository authRepository(Ref ref) {
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository();
-}
+});
 
-@riverpod
-Stream<User?> authStateChanges(Ref ref) {
+final authStateChangesProvider = StreamProvider<User?>((ref) {
   final repository = ref.watch(authRepositoryProvider);
   return repository.authStateChanges;
-}
+});
 
-@riverpod
-Future<UserModel?> currentUserProfile(Ref ref) async {
+final currentUserProfileProvider = FutureProvider<UserModel?>((ref) async {
   final authState = ref.watch(authStateChangesProvider);
   final user = authState.valueOrNull;
   if (user == null) return null;
 
   final repository = ref.watch(authRepositoryProvider);
   return repository.getUserProfile(user.uid);
-}
+});
